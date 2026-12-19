@@ -16,4 +16,27 @@ Multi-modal forensic attribution and threat intelligence platform combining **7 
 7. **Multi-Modal Attribution Fusion & NetworkX Knowledge Graph** (`attribution_graph.py`): Explainable evidence chains, SQLite + NetworkX PageRank graph, Site-vs-Site Mirror Comparer, Instant IOC Sweeper, and Markdown/JSON dossier export.
 
 ## Quick Start
-Run `start_tracex.bat` and open `http://127.0.0.1:8000`.
+
+### Option 1 — Live Hosted App (Zero Setup)
+Open **`https://tracex-production-7565309b.up.railway.app`** in any desktop or mobile browser.
+
+### Option 2 — Run Locally (Windows / Linux / macOS)
+```bash
+# 1. Build frontend
+cd frontend && npm install && npm run build && cd ..
+
+# 2. Setup Python backend environment
+python -m venv .venv
+# Windows: .venv\Scripts\pip install -r backend/requirements.txt
+# Linux/macOS: .venv/bin/pip install -r backend/requirements.txt
+
+# 3. Start TraceX (or double-click start_tracex.bat on Windows)
+cd backend && ../.venv/Scripts/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+Then open **`http://127.0.0.1:8000`** on your PC (or `http://<your-wifi-ip>:8000` on mobile).
+
+### Option 3 — Docker
+```bash
+docker build -t tracex-sih2026 .
+docker run -p 7860:7860 tracex-sih2026
+```
