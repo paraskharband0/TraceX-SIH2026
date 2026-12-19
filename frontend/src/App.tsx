@@ -337,8 +337,8 @@ export function App() {
       {/* Subtle Ambient 3D Stage */}
       <StageCanvas />
 
-      {/* Minimal Overlay Header (SUN-inspired) */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#101012]/90 backdrop-blur-md">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#07080b]/82 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
           {/* Left: Clean Brand Lockup */}
           <div className="flex items-center gap-3">
@@ -917,7 +917,7 @@ export function App() {
       </main>
 
       {/* Monochrome Footer */}
-      <footer className="relative z-20 border-t border-white/[0.07] bg-[#101012]/95">
+      <footer className="relative z-20 border-t border-white/[0.07] bg-[#07080b]/90 backdrop-blur-md">
         <div
           className="h-[1.5px] bg-white/45 transition-all duration-150"
           style={{ width: `${Math.max(8, scrollPct)}%` }}

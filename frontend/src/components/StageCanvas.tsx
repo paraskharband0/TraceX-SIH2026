@@ -1,174 +1,182 @@
 import React, { useEffect, useRef } from 'react';
-import * as THREE from 'three';
+
+interface SignalBeam {
+  colIdx: number;
+  y: number;
+  speed: number;
+  length: number;
+  hue: 'ice' | 'platinum' | 'mint';
+  opacity: number;
+}
 
 /**
- * Real GPU-accelerated Three.js WebGL background stage:
- * - Perspective cyber grid floor
- * - Rotating 3D Threat-Network geodesic globe + orbital rings
- * - Floating 3D polyhedral monoliths & drifting cyber particles
+ * Architectural Cyber-Forensics Backdrop (Canvas2D HiDPI):
+ * - Crisp 1px vertical column channels with calibrated intersection cross-ticks
+ * - Ambient vertical forensic signal filaments gliding along columns
+ * - Smooth softbox spotlight following the cursor with cool platinum/ice luminance
  */
 export const StageCanvas: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    let renderer: THREE.WebGLRenderer | null = null;
     let animId = 0;
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    try {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+    const colSpacing = 88;
+    const rowSpacing = 132;
 
-      const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x101012, 0.085);
+    let beams: SignalBeam[] = [];
+    const initBeams = () => {
+      const colCount = Math.max(6, Math.ceil(w / colSpacing));
+      beams = Array.from({ length: Math.min(18, Math.max(8, Math.floor(colCount * 0.9))) }, (_, i) => ({
+        colIdx: Math.floor((i * 1.37) % colCount),
+        y: Math.random() * (h + 300) - 200,
+        speed: 0.38 + Math.random() * 0.72,
+        length: 75 + Math.random() * 140,
+        hue: i % 5 === 0 ? 'mint' : i % 2 === 0 ? 'ice' : 'platinum',
+        opacity: 0.16 + Math.random() * 0.22,
+      }));
+    };
 
-      const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 100);
-      camera.position.set(0, 1.2, 10.5);
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      initBeams();
+    };
+    resize();
 
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      container.appendChild(renderer.domElement);
+    let mouseX = w * 0.5;
+    let mouseY = h * 0.32;
+    let smoothX = mouseX;
+    let smoothY = mouseY;
 
-      // Quiet monochrome ambient depth dots only (keeps focus cleanly on hero sculpture & cards)
-      const grid = new THREE.GridHelper(32, 24, 0x27272a, 0x18181b);
-      grid.position.y = -3.4;
-      (grid.material as THREE.Material).transparent = true;
-      (grid.material as THREE.Material).opacity = 0.12;
-      scene.add(grid);
+    const onMove = (e: MouseEvent) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener('resize', resize);
 
-      const globeGroup = new THREE.Group();
-      globeGroup.position.set(4.8, 0.8, -3.5);
-      scene.add(globeGroup);
+    const render = () => {
+      smoothX += (mouseX - smoothX) * 0.05;
+      smoothY += (mouseY - smoothY) * 0.05;
 
-      const geoShell = new THREE.IcosahedronGeometry(2.1, 2);
-      const wireGlobe = new THREE.Mesh(
-        geoShell,
-        new THREE.MeshBasicMaterial({
-          color: 0x52525b,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.06,
-        })
-      );
-      globeGroup.add(wireGlobe);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
 
-      const innerCore = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.0, 1),
-        new THREE.MeshBasicMaterial({
-          color: 0xa1a1aa,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.05,
-        })
-      );
-      globeGroup.add(innerCore);
+      // Subtle architectural cursor radial luminance
+      const spot = ctx.createRadialGradient(smoothX, smoothY, 10, smoothX, smoothY, 440);
+      spot.addColorStop(0, 'rgba(125, 211, 252, 0.055)');
+      spot.addColorStop(0.45, 'rgba(244, 242, 237, 0.022)');
+      spot.addColorStop(1, 'rgba(7, 8, 11, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
 
-      const orbit1 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.8, 0.01, 10, 96),
-        new THREE.MeshBasicMaterial({ color: 0x52525b, transparent: true, opacity: 0.08 })
-      );
-      orbit1.rotation.x = Math.PI / 2.6;
-      globeGroup.add(orbit1);
+      // Centered vertical structural column lines (1px crisp channels)
+      const colCount = Math.ceil(w / colSpacing) + 1;
+      const offsetX = (w % colSpacing) * 0.5;
 
-      const orbit2 = new THREE.Mesh(
-        new THREE.TorusGeometry(3.2, 0.008, 10, 96),
-        new THREE.MeshBasicMaterial({ color: 0x71717a, transparent: true, opacity: 0.06 })
-      );
-      orbit2.rotation.y = Math.PI / 3;
-      globeGroup.add(orbit2);
+      for (let c = 0; c < colCount; c++) {
+        const x = Math.floor(offsetX + c * colSpacing) + 0.5;
+        const distFromCenter = Math.abs(x - w * 0.5) / Math.max(1, w * 0.55);
+        const colAlpha = Math.max(0.015, 0.065 * (1 - distFromCenter * 0.65));
 
-      const floaters: THREE.Mesh[] = [];
+        const lineGrad = ctx.createLinearGradient(0, 0, 0, h);
+        lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        lineGrad.addColorStop(0.18, `rgba(255,255,255,${colAlpha})`);
+        lineGrad.addColorStop(0.82, `rgba(255,255,255,${colAlpha * 0.85})`);
+        lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
 
-      const pCount = 90;
-      const pArr = new Float32Array(pCount * 3);
-      for (let i = 0; i < pCount; i++) {
-        pArr[i * 3] = (Math.random() - 0.5) * 22;
-        pArr[i * 3 + 1] = (Math.random() - 0.5) * 12;
-        pArr[i * 3 + 2] = (Math.random() - 0.5) * 12 - 2;
-      }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-      const particles = new THREE.Points(
-        pGeo,
-        new THREE.PointsMaterial({
-          color: 0xa1a1aa,
-          size: 0.03,
-          transparent: true,
-          opacity: 0.18,
-        })
-      );
-      scene.add(particles);
+        ctx.strokeStyle = lineGrad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
 
-      let mouseX = 0;
-      let mouseY = 0;
-      const onMove = (e: MouseEvent) => {
-        mouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        mouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      };
-      window.addEventListener('mousemove', onMove);
-
-      const onResize = () => {
-        if (!renderer) return;
-        const nw = window.innerWidth;
-        const nh = window.innerHeight;
-        camera.aspect = nw / nh;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nw, nh);
-      };
-      window.addEventListener('resize', onResize);
-
-      let t = 0;
-      const animate = () => {
-        t += 0.005;
-        wireGlobe.rotation.y = t * 0.55;
-        wireGlobe.rotation.x = Math.sin(t * 0.35) * 0.25;
-        innerCore.rotation.y = -t * 0.9;
-        orbit1.rotation.z = t * 0.45;
-        orbit2.rotation.z = -t * 0.35;
-
-        floaters.forEach((m, idx) => {
-          m.rotation.x = t * (0.7 + idx * 0.15);
-          m.rotation.y = t * (0.5 + idx * 0.12);
-        });
-
-        particles.rotation.y = t * 0.08;
-        camera.position.x += (mouseX * 0.65 - camera.position.x) * 0.04;
-        camera.position.y += (1.4 - mouseY * 0.45 - camera.position.y) * 0.04;
-        camera.lookAt(0, 0, -1);
-
-        renderer?.render(scene, camera);
-        animId = requestAnimationFrame(animate);
-      };
-      animId = requestAnimationFrame(animate);
-
-      return () => {
-        cancelAnimationFrame(animId);
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('resize', onResize);
-        renderer?.dispose();
-        if (renderer?.domElement && container.contains(renderer.domElement)) {
-          container.removeChild(renderer.domElement);
+        // Subtle calibrated horizontal cross-ticks along every second column
+        if (c % 2 === 0) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${colAlpha * 1.45})`;
+          for (let ry = 90; ry < h - 60; ry += rowSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(x - 3, ry + 0.5);
+            ctx.lineTo(x + 3, ry + 0.5);
+            ctx.stroke();
+          }
         }
-      };
-    } catch {
-      return undefined;
-    }
+      }
+
+      // Faint horizon baseline curves (very soft studio architectural depth)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.024)';
+      ctx.lineWidth = 1;
+      for (let ry = 220; ry < h; ry += rowSpacing * 2) {
+        ctx.beginPath();
+        ctx.moveTo(0, ry + 0.5);
+        ctx.lineTo(w, ry + 0.5);
+        ctx.stroke();
+      }
+
+      // Travelling cyber signal filaments down vertical column channels
+      for (const b of beams) {
+        b.y += b.speed;
+        if (b.y - b.length > h + 40) {
+          b.y = -30 - Math.random() * 140;
+          b.colIdx = Math.floor(Math.random() * colCount);
+        }
+        const x = Math.floor(offsetX + b.colIdx * colSpacing) + 0.5;
+        const rgb =
+          b.hue === 'mint'
+            ? '52, 211, 153'
+            : b.hue === 'ice'
+            ? '125, 211, 252'
+            : '244, 242, 237';
+
+        const beamGrad = ctx.createLinearGradient(x, b.y - b.length, x, b.y);
+        beamGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+        beamGrad.addColorStop(0.75, `rgba(${rgb}, ${b.opacity * 0.65})`);
+        beamGrad.addColorStop(1, `rgba(${rgb}, ${b.opacity})`);
+
+        ctx.strokeStyle = beamGrad;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, b.y - b.length);
+        ctx.lineTo(x, b.y);
+        ctx.stroke();
+
+        // Crisp 2px signal head glint
+        ctx.fillStyle = `rgba(${rgb}, ${Math.min(0.8, b.opacity * 1.9)})`;
+        ctx.fillRect(x - 1, b.y - 1.5, 2, 3);
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('resize', resize);
+    };
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-      <div className="absolute inset-0 hud-dot-matrix opacity-55" />
-      <div ref={containerRef} className="w-full h-full" />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 75% 30%, rgba(255,72,0,0.09) 0%, rgba(5,6,10,0.72) 55%, rgba(5,6,10,0.92) 100%)',
-        }}
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-0"
+    />
   );
 };
