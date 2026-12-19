@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { ArrowRight } from 'lucide-react';
 
 const BOOT_PHASES = [
-  '01 // MOUNTING WEB, TLS, RDAP & CT LOG ENGINES',
-  '02 // WARMING SCIKIT-LEARN STYLOMETRY & BURROWS DELTA',
-  '03 // VERIFYING KECCAK-256 & MEMPOOL CRYPTO ENGINE',
-  '04 // HYDRATING NETWORKX KNOWLEDGE GRAPH',
-  '05 // TRACEX ATTRIBUTION SUITE ONLINE',
+  'Initializing web, TLS & RDAP scanners',
+  'Loading stylometry & Burrows Delta models',
+  'Preparing blockchain & PGP parsers',
+  'Building multi-tenant entity graph',
+  'TraceX workbench ready',
 ];
 
 export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -64,16 +64,16 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       container.appendChild(renderer.domElement);
 
       // Lights
-      scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-      const keyLight = new THREE.PointLight(0xff4800, 18, 25);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      const keyLight = new THREE.PointLight(0xd46b2c, 14, 25);
       keyLight.position.set(3, 3, 4);
       scene.add(keyLight);
 
-      const rimLight = new THREE.PointLight(0xffb347, 16, 25);
+      const rimLight = new THREE.PointLight(0xe5a15c, 12, 25);
       rimLight.position.set(-3.5, -2, 3.5);
       scene.add(rimLight);
 
-      const iceLight = new THREE.PointLight(0x7fe3ff, 12, 25);
+      const iceLight = new THREE.PointLight(0x60a5fa, 9, 25);
       iceLight.position.set(0, 3.5, -3);
       scene.add(iceLight);
 
@@ -101,17 +101,17 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       extrudeGeo.center();
 
       const metalMat = new THREE.MeshStandardMaterial({
-        color: 0x18131d,
-        metalness: 0.85,
-        roughness: 0.22,
-        emissive: 0x451200,
-        emissiveIntensity: 0.55,
+        color: 0x1e222d,
+        metalness: 0.78,
+        roughness: 0.28,
+        emissive: 0x2a1409,
+        emissiveIntensity: 0.35,
       });
       const wireMat = new THREE.MeshBasicMaterial({
-        color: 0xffb347,
+        color: 0xd98a54,
         wireframe: true,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.22,
       });
 
       const bar1 = new THREE.Mesh(extrudeGeo, metalMat);
@@ -126,35 +126,35 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       bar2Wire.rotation.z = -Math.PI / 4;
       bar2Wire.scale.setScalar(1.02);
 
-      // Glowing core nexus at center of X
-      const coreGeo = new THREE.OctahedronGeometry(0.42, 0);
+      // Subtle copper core at center of X
+      const coreGeo = new THREE.OctahedronGeometry(0.38, 0);
       const coreMat = new THREE.MeshStandardMaterial({
-        color: 0xff4800,
-        emissive: 0xff4800,
-        emissiveIntensity: 1.8,
-        metalness: 0.3,
-        roughness: 0.1,
+        color: 0xd46b2c,
+        emissive: 0xd46b2c,
+        emissiveIntensity: 1.1,
+        metalness: 0.4,
+        roughness: 0.2,
       });
       const coreMesh = new THREE.Mesh(coreGeo, coreMat);
 
       xGroup.add(bar1, bar1Wire, bar2, bar2Wire, coreMesh);
 
-      // 3 Orbiting Gyroscopic 3D Torus Rings
+      // 3 Orbiting 3D Torus Rings
       const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.15, 0.022, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.7 })
+        new THREE.TorusGeometry(2.15, 0.018, 16, 100),
+        new THREE.MeshBasicMaterial({ color: 0xd98a54, transparent: true, opacity: 0.48 })
       );
       ring1.rotation.x = Math.PI / 3;
 
       const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.45, 0.016, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0xff4800, transparent: true, opacity: 0.55 })
+        new THREE.TorusGeometry(2.45, 0.014, 16, 100),
+        new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.42 })
       );
       ring2.rotation.y = Math.PI / 3;
 
       const ring3 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.75, 0.012, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0x7fe3ff, transparent: true, opacity: 0.38 })
+        new THREE.TorusGeometry(2.75, 0.01, 16, 100),
+        new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.26 })
       );
       ring3.rotation.x = -Math.PI / 4;
       ring3.rotation.y = Math.PI / 5;
@@ -181,7 +181,7 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       }
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({ color: 0xffb347, size: 0.045, transparent: true, opacity: 0.75 });
+      const pMat = new THREE.PointsMaterial({ color: 0xd98a54, size: 0.038, transparent: true, opacity: 0.5 });
       const points = new THREE.Points(pGeo, pMat);
       scene.add(points);
 
@@ -239,25 +239,24 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-[#05060a] flex flex-col items-center justify-between py-10 px-6 transition-all duration-700 ${
+      className={`fixed inset-0 z-50 bg-[#0c0e13] flex flex-col items-center justify-between py-10 px-6 transition-all duration-700 ${
         exiting ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
-      {/* Warm Techkriti-inspired radial aura */}
+      {/* Subtle warm radial glow behind the 3D mark */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, rgba(255, 72, 0, 0.22) 0%, rgba(255, 179, 71, 0.10) 28%, rgba(5, 6, 10, 0.96) 70%)',
+            'radial-gradient(circle at 50% 45%, rgba(212, 107, 44, 0.14) 0%, rgba(12, 14, 19, 0.94) 68%)',
         }}
       />
-      <div className="absolute inset-0 hud-dot-matrix opacity-60 pointer-events-none" />
 
       {/* Top Tag */}
-      <div className="relative z-10 flex items-center gap-3 font-mono text-[11px] tracking-[0.35em] text-[#ffb347]/80 uppercase">
-        <span>SMART INDIA HACKATHON 2026</span>
-        <span className="text-white/25">|</span>
-        <span className="text-[#7fe3ff]">SIH26151</span>
+      <div className="relative z-10 flex items-center gap-2.5 text-xs font-medium text-slate-400">
+        <span>Smart India Hackathon 2026</span>
+        <span className="text-slate-600">·</span>
+        <span className="font-mono text-slate-300">SIH26151</span>
       </div>
 
       {/* Center 3D Extruded X Canvas */}
@@ -265,16 +264,16 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
 
       {/* Bottom Counter & Enter Button */}
       <div className="relative z-10 flex flex-col items-center gap-4 text-center">
-        <div className="flex items-baseline gap-4">
-          <span className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-[#eef3ff] tabular-nums">
+        <div className="flex items-center gap-4">
+          <span className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-slate-100 tabular-nums">
             {String(pct).padStart(2, '0')}
-            <span className="text-[#ff4800] text-2xl ml-1">%</span>
+            <span className="text-[#e07a3f] text-xl ml-0.5 font-medium">%</span>
           </span>
           <div className="text-left">
-            <div className="font-display text-lg sm:text-xl tracking-[0.28em] text-[#ffb347] amber-text-glow">
-              TRACEX
+            <div className="font-display text-lg font-bold tracking-tight text-slate-100">
+              TraceX
             </div>
-            <div className="font-mono text-[10px] tracking-[0.22em] text-white/50">
+            <div className="text-xs text-slate-400">
               {BOOT_PHASES[phaseIdx]}
             </div>
           </div>
@@ -282,9 +281,9 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
 
         <button
           onClick={dismiss}
-          className="mt-1 px-5 py-2 rounded-full border border-white/20 bg-white/[0.04] hover:border-[#ff4800] hover:bg-[#ff4800]/15 font-mono text-[11px] tracking-[0.22em] uppercase text-white/80 hover:text-[#ffb347] inline-flex items-center gap-2 transition cursor-pointer"
+          className="mt-1 px-5 py-2 rounded-lg border border-white/15 bg-white/[0.04] hover:border-[#e07a3f]/60 hover:bg-[#e07a3f]/10 text-xs font-medium text-slate-200 hover:text-white inline-flex items-center gap-2 transition cursor-pointer"
         >
-          ENTER WORKSPACE <ArrowRight className="w-3.5 h-3.5" />
+          Enter Workbench <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

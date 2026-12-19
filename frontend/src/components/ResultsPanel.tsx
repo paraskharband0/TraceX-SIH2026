@@ -20,19 +20,19 @@ import type { InvestigationRecord } from '../types';
 import { getWorkspaceId } from '../api';
 
 const TIER_STYLES: Record<string, string> = {
-  'CRITICAL ATTRIBUTION': 'bg-[#ff4800]/20 text-[#ff6224] border-[#ff4800]/50',
-  HIGH: 'bg-[#ffb347]/20 text-[#ffb347] border-[#ffb347]/45',
-  MEDIUM: 'bg-[#7fe3ff]/15 text-[#7fe3ff] border-[#7fe3ff]/40',
-  LOW: 'bg-white/[0.05] text-white/70 border-white/15',
+  'CRITICAL ATTRIBUTION': 'bg-[#d46b2c]/15 text-[#f2a679] border-[#d46b2c]/40',
+  HIGH: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+  MEDIUM: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+  LOW: 'bg-white/[0.04] text-slate-300 border-white/15',
 };
 
 const GRADE_COLORS: Record<string, string> = {
-  'A+': 'text-[#b6ff3d] border-[#b6ff3d]/45 bg-[#b6ff3d]/10',
-  A: 'text-[#b6ff3d] border-[#b6ff3d]/45 bg-[#b6ff3d]/10',
-  B: 'text-[#7fe3ff] border-[#7fe3ff]/40 bg-[#7fe3ff]/10',
-  C: 'text-[#ffb347] border-[#ffb347]/40 bg-[#ffb347]/15',
-  D: 'text-[#ff6224] border-[#ff4800]/45 bg-[#ff4800]/15',
-  F: 'text-rose-300 border-rose-500/45 bg-rose-500/15',
+  'A+': 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+  A: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+  B: 'text-sky-300 border-sky-500/35 bg-sky-500/10',
+  C: 'text-amber-300 border-amber-500/35 bg-amber-500/10',
+  D: 'text-orange-300 border-orange-500/40 bg-orange-500/10',
+  F: 'text-rose-300 border-rose-500/40 bg-rose-500/10',
 };
 
 const ModalityRadarChart: React.FC<{ scores: Record<string, number> }> = ({ scores }) => {
@@ -88,13 +88,13 @@ const ModalityRadarChart: React.FC<{ scores: Record<string, number> }> = ({ scor
       })}
       <polygon
         points={polyPoints}
-        fill="rgba(255, 72, 0, 0.24)"
-        stroke="#ffb347"
+        fill="rgba(212, 107, 44, 0.22)"
+        stroke="#e07a3f"
         strokeWidth="2"
       />
       {axes.map((a, i) => {
         const [px, py] = pointAt(i, scores[a.key] || 0);
-        return <circle key={a.key} cx={px} cy={py} r="3.2" fill="#b6ff3d" />;
+        return <circle key={a.key} cx={px} cy={py} r="3.2" fill="#34d399" />;
       })}
     </svg>
   );
@@ -145,7 +145,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                   cy="55"
                   r={gaugeRadius}
                   fill="none"
-                  stroke={score >= 75 ? '#ff4800' : score >= 50 ? '#ffb347' : '#7fe3ff'}
+                  stroke={score >= 75 ? '#e07a3f' : score >= 50 ? '#f59e0b' : '#60a5fa'}
                   strokeWidth="9"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
@@ -228,7 +228,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                   </div>
                   <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#ff4800] via-[#ffb347] to-[#b6ff3d] transition-all"
+                      className="h-full rounded-full bg-gradient-to-r from-[#d46b2c] via-amber-400 to-emerald-400 transition-all"
                       style={{ width: `${Math.min(100, val)}%` }}
                     />
                   </div>
@@ -255,10 +255,10 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
             <button
               key={t.id}
               onClick={() => setTab(t.id as any)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase transition border ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition border cursor-pointer ${
                 active
-                  ? 'bg-[#ff4800]/15 text-[#ffb347] border-[#ff4800]/55 shadow-[0_0_20px_-6px_rgba(255,72,0,0.5)]'
-                  : 'bg-white/[0.03] text-white/55 border-white/12 hover:text-white/90 hover:border-white/25'
+                  ? 'bg-[#e07a3f]/15 text-[#f2a679] border-[#e07a3f]/45'
+                  : 'bg-[#13161d] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:border-white/15'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />

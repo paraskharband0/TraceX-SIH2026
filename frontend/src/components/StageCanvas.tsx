@@ -22,36 +22,36 @@ export const StageCanvas: React.FC = () => {
       const h = window.innerHeight;
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x05060a, 0.055);
+      scene.fog = new THREE.FogExp2(0x0c0e13, 0.075);
 
-      const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
-      camera.position.set(0, 1.4, 9.5);
+      const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 100);
+      camera.position.set(0, 1.2, 10.5);
 
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
       container.appendChild(renderer.domElement);
 
-      // Perspective 3D Grid Floor
-      const grid = new THREE.GridHelper(38, 38, 0xff4800, 0x2a1f1a);
-      grid.position.y = -2.8;
+      // Subtle architectural horizon grid
+      const grid = new THREE.GridHelper(34, 28, 0x334155, 0x161b26);
+      grid.position.y = -3.1;
       (grid.material as THREE.Material).transparent = true;
-      (grid.material as THREE.Material).opacity = 0.25;
+      (grid.material as THREE.Material).opacity = 0.16;
       scene.add(grid);
 
-      // Right-side 3D Threat-Network Globe Group
+      // Quiet ambient globe on the right margin
       const globeGroup = new THREE.Group();
-      globeGroup.position.set(4.1, 0.9, -1.5);
+      globeGroup.position.set(4.5, 0.8, -2.5);
       scene.add(globeGroup);
 
-      const geoShell = new THREE.IcosahedronGeometry(2.35, 2);
+      const geoShell = new THREE.IcosahedronGeometry(2.3, 2);
       const wireGlobe = new THREE.Mesh(
         geoShell,
         new THREE.MeshBasicMaterial({
-          color: 0xffb347,
+          color: 0x64748b,
           wireframe: true,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.09,
         })
       );
       globeGroup.add(wireGlobe);
@@ -59,36 +59,34 @@ export const StageCanvas: React.FC = () => {
       const innerCore = new THREE.Mesh(
         new THREE.IcosahedronGeometry(1.15, 1),
         new THREE.MeshBasicMaterial({
-          color: 0xff4800,
+          color: 0xd46b2c,
           wireframe: true,
           transparent: true,
-          opacity: 0.28,
+          opacity: 0.12,
         })
       );
       globeGroup.add(innerCore);
 
-      // Glowing orbital 3D rings around the threat globe
       const orbit1 = new THREE.Mesh(
-        new THREE.TorusGeometry(3.05, 0.015, 12, 96),
-        new THREE.MeshBasicMaterial({ color: 0x7fe3ff, transparent: true, opacity: 0.26 })
+        new THREE.TorusGeometry(3.0, 0.012, 10, 96),
+        new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.14 })
       );
       orbit1.rotation.x = Math.PI / 2.6;
       globeGroup.add(orbit1);
 
       const orbit2 = new THREE.Mesh(
-        new THREE.TorusGeometry(3.45, 0.012, 12, 96),
-        new THREE.MeshBasicMaterial({ color: 0xb6ff3d, transparent: true, opacity: 0.2 })
+        new THREE.TorusGeometry(3.4, 0.01, 10, 96),
+        new THREE.MeshBasicMaterial({ color: 0xe07a3f, transparent: true, opacity: 0.1 })
       );
       orbit2.rotation.y = Math.PI / 3;
       globeGroup.add(orbit2);
 
-      // Floating 3D Octahedron Monoliths
+      // Subtle floating wireframes
       const floaters: THREE.Mesh[] = [];
       const floaterSpecs: Array<[number, number, number, number, number]> = [
-        [-5.2, 2.2, -3.5, 0.55, 0xff4800],
-        [-3.8, -1.4, -2.5, 0.38, 0x7fe3ff],
-        [1.2, -1.6, -4.0, 0.45, 0xffb347],
-        [5.8, -1.5, -3.2, 0.42, 0xb6ff3d],
+        [-5.5, 2.2, -4.0, 0.5, 0x475569],
+        [-3.9, -1.5, -3.2, 0.34, 0xd46b2c],
+        [5.9, -1.6, -3.8, 0.38, 0x64748b],
       ];
       for (const [fx, fy, fz, fs, fcol] of floaterSpecs) {
         const m = new THREE.Mesh(
@@ -97,7 +95,7 @@ export const StageCanvas: React.FC = () => {
             color: fcol,
             wireframe: true,
             transparent: true,
-            opacity: 0.32,
+            opacity: 0.14,
           })
         );
         m.position.set(fx, fy, fz);
@@ -105,8 +103,8 @@ export const StageCanvas: React.FC = () => {
         floaters.push(m);
       }
 
-      // 240 3D Drifting Cyber Particles
-      const pCount = 240;
+      // Soft ambient dust particles
+      const pCount = 140;
       const pArr = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
         pArr[i * 3] = (Math.random() - 0.5) * 22;
@@ -118,10 +116,10 @@ export const StageCanvas: React.FC = () => {
       const particles = new THREE.Points(
         pGeo,
         new THREE.PointsMaterial({
-          color: 0xffb347,
-          size: 0.045,
+          color: 0x94a3b8,
+          size: 0.035,
           transparent: true,
-          opacity: 0.5,
+          opacity: 0.25,
         })
       );
       scene.add(particles);

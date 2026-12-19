@@ -2,129 +2,59 @@
 
 @layer base {
   body {
-    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #05060a;
-    color: #eef3ff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #0c0e13;
+    color: #eceff4;
     min-height: 100vh;
     overflow-x: hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #05060a;
+    background: #0c0e13;
   }
   ::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.14);
-    border-radius: 3px;
+    border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 72, 0, 0.45);
+    background: rgba(224, 122, 63, 0.45);
   }
 }
 
 .font-display {
-  font-family: 'Orbitron', 'Space Grotesk', sans-serif;
-}
-
-.font-anton {
-  font-family: 'Anton', 'Orbitron', sans-serif;
-  letter-spacing: 0.04em;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Techkriti-inspired 22px radial dot matrix + 3D Verse deep horizon wash */
-.hud-dot-matrix {
-  background-image: radial-gradient(rgba(255, 195, 140, 0.11) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-.cyber-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* 3D Verse / Techkriti dark translucent glass surfaces with 1px hairline border */
+/* Grounded dark workbench cards with crisp borders */
 .glass-panel {
-  background: rgba(11, 11, 15, 0.76);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.85);
+  background: rgba(19, 22, 29, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .glass-panel-glow {
-  background: linear-gradient(155deg, rgba(16, 13, 19, 0.88) 0%, rgba(8, 9, 13, 0.92) 100%);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 179, 71, 0.28);
+  background: rgba(21, 24, 32, 0.96);
+  border: 1px solid rgba(224, 122, 63, 0.24);
   box-shadow:
-    0 0 48px -18px rgba(255, 72, 0, 0.22),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    0 12px 30px -18px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* Techkriti Conic-Spinning Glow CTA Pill */
-@keyframes spin-conic {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.copper-btn {
+  background: #d46b2c;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
-
-.conic-cta-wrap {
-  position: relative;
-  display: inline-flex;
-  padding: 1.5px;
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.conic-cta-ring {
-  position: absolute;
-  inset: -120%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    #ff4800 75deg,
-    #ffb347 140deg,
-    transparent 210deg,
-    #7fe3ff 290deg,
-    transparent 360deg
-  );
-  animation: spin-conic 4.5s linear infinite;
-}
-
-.conic-cta-inner {
-  position: relative;
-  z-index: 1;
-  background: rgba(11, 9, 12, 0.94);
-  border-radius: 9999px;
-  box-shadow: inset 0 0 0 1px rgba(255, 179, 71, 0.28);
-}
-
-.amber-text-glow {
-  text-shadow: 0 0 22px rgba(255, 179, 71, 0.45);
-}
-
-.lime-pill {
-  background: #b6ff3d;
-  color: #16062c;
-  box-shadow: 0 0 22px rgba(182, 255, 61, 0.4);
-}
-
-.vermilion-btn {
-  background: #ff4800;
-  color: #09080a;
-  box-shadow: 0 0 24px -4px rgba(255, 72, 0, 0.5);
-}
-.vermilion-btn:hover {
-  background: #ff6224;
-  box-shadow: 0 0 32px -2px rgba(255, 72, 0, 0.65);
+.copper-btn:hover {
+  background: #e07638;
 }

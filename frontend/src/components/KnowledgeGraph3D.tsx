@@ -148,7 +148,7 @@ export const KnowledgeGraph3D: React.FC<{
         const t = nodeMap.get(e.target);
         if (!s || !t) continue;
         const isSel = selectedId && (e.source === selectedId || e.target === selectedId);
-        const col = new THREE.Color(isSel ? 0xffb347 : 0x475569);
+        const col = new THREE.Color(isSel ? 0xe07a3f : 0x475569);
         lineVerts.push(s.x, s.y, s.z, t.x, t.y, t.z);
         lineCols.push(col.r, col.g, col.b, col.r, col.g, col.b);
       }
@@ -189,7 +189,7 @@ export const KnowledgeGraph3D: React.FC<{
         if (n.node_type === 'ThreatActor' || isSel) {
           const halo = new THREE.Mesh(
             new THREE.TorusGeometry(r + 0.24, 0.025, 8, 36),
-            new THREE.MeshBasicMaterial({ color: isSel ? 0xb6ff3d : hex, transparent: true, opacity: 0.8 })
+            new THREE.MeshBasicMaterial({ color: isSel ? 0x34d399 : hex, transparent: true, opacity: 0.75 })
           );
           halo.position.set(n.x, n.y, n.z);
           halo.rotation.x = Math.PI / 3;
@@ -265,16 +265,16 @@ export const KnowledgeGraph3D: React.FC<{
     <div className="relative w-full h-full">
       <div ref={mountRef} className="w-full h-full" />
       {hovered && (
-        <div className="absolute top-3 left-3 bg-[#05060a]/90 border border-[#ffb347]/45 rounded-xl px-3 py-2 text-xs pointer-events-none">
-          <div className="font-mono text-[10px] text-[#ffb347] uppercase">{hovered.node_type}</div>
-          <div className="font-mono font-bold text-[#eef3ff]">{hovered.label}</div>
-          <div className="font-mono text-[10px] text-white/60">
+        <div className="absolute top-3 left-3 bg-[#0c0e13]/95 border border-white/15 rounded-xl px-3 py-2 text-xs pointer-events-none shadow-lg">
+          <div className="text-[11px] font-medium text-[#e07a3f]">{hovered.node_type}</div>
+          <div className="font-mono font-semibold text-slate-100">{hovered.label}</div>
+          <div className="text-[11px] text-slate-400">
             Centrality: {hovered.centrality}% · Links: {hovered.degree} (Click to inspect)
           </div>
         </div>
       )}
-      <div className="absolute bottom-2.5 left-3 text-[10px] font-mono text-white/60 bg-[#05060a]/85 px-2.5 py-1 rounded-lg border border-white/10 pointer-events-none">
-        WebGL 3D Orbit: Drag to rotate 360° · Scroll to zoom · Click any 3D sphere to inspect
+      <div className="absolute bottom-2.5 left-3 text-[11px] text-slate-400 bg-[#0c0e13]/90 px-2.5 py-1 rounded-lg border border-white/10 pointer-events-none">
+        3D Orbit: Drag to rotate · Scroll to zoom · Click a node to inspect
       </div>
     </div>
   );
