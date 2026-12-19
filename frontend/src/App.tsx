@@ -4,12 +4,15 @@ import {
   Cpu,
   Database,
   FlaskConical,
+  History,
   Loader2,
   Network,
   Play,
   Shield,
   Sparkles,
   Target,
+  Trash2,
+  X,
   Zap,
 } from 'lucide-react';
 import { api } from './api';
@@ -152,6 +155,17 @@ export function App() {
       setError(err.message || 'Investigation failed');
     } finally {
       setRunning(false);
+    }
+  };
+
+  const handleDeleteRecent = async (e: React.MouseEvent, invId: string) => {
+    e.stopPropagation();
+    try {
+      await api.deleteInvestigation(invId);
+      if (currentResult?.id === invId) setCurrentResult(null);
+      await refreshAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete history item');
     }
   };
 
@@ -489,6 +503,51 @@ export function App() {
                 </div>
               </form>
 
+              {investigations.length > 0 && (
+                <div className="glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400 mr-1">
+                    <History className="w-3.5 h-3.5 text-cyan-400" />
+                    Recent Searches:
+                  </span>
+                  {investigations.slice(0, 6).map((inv) => (
+                    <div
+                      key={inv.id}
+                      className={`inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg border text-[11px] font-mono transition ${
+                        currentResult?.id === inv.id
+                          ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
+                          : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setCurrentResult(inv)}
+                        className="truncate max-w-[170px] hover:text-cyan-200"
+                        title={inv.title}
+                      >
+                        {inv.target_value}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteRecent(e, inv.id)}
+                        title={`Delete ${inv.title}`}
+                        aria-label={`Delete recent search ${inv.title}`}
+                        className="p-0.5 rounded hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 transition"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('corpus')}
+                    className="ml-auto inline-flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-cyan-300 transition"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Manage All ({investigations.length})
+                  </button>
+                </div>
+              )}
+
               {currentResult && <ResultsPanel investigation={currentResult} />}
             </>
           )}
@@ -501,10 +560,16 @@ export function App() {
             <CorpusManager
               actors={actors}
               investigations={investigations}
+              activeInvestigationId={currentResult?.id}
               onRefresh={refreshAll}
               onSelectInvestigation={(inv) => {
                 setCurrentResult(inv);
                 setActiveTab('command');
+              }}
+              onDeletedInvestigation={(deletedId) => {
+                if (deletedId === 'ALL' || currentResult?.id === deletedId) {
+                  setCurrentResult(null);
+                }
               }}
             />
           )}

@@ -219,3 +219,11 @@ def test_fastapi_end_to_end_pipeline():
         g = client.get("/api/graph")
         assert g.status_code == 200
         assert g.json()["stats"]["total_nodes"] > 5
+
+        # Delete the test investigation and confirm cleanup
+        del_resp = client.delete(f"/api/investigations/{data['id']}")
+        assert del_resp.status_code == 200
+        assert del_resp.json()["deleted"] is True
+        assert client.get(f"/api/investigations/{data['id']}").status_code == 404
+        g_after = client.get("/api/graph").json()
+        assert all(n["id"] != f"case:{data['id']}" for n in g_after["nodes"])

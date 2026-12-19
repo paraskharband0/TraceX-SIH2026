@@ -14,7 +14,9 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .database import (
+    clear_investigations,
     create_actor,
+    delete_investigation,
     get_actor,
     get_investigation,
     init_db,
@@ -524,6 +526,20 @@ def api_export_investigation(inv_id: str) -> PlainTextResponse:
         content=md,
         headers={"Content-Disposition": f'attachment; filename="{inv_id}_dossier.md"'},
     )
+
+
+@app.delete("/api/investigations/{inv_id}")
+def api_delete_investigation(inv_id: str) -> dict[str, Any]:
+    deleted = delete_investigation(inv_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Investigation not found")
+    return {"deleted": True, "id": inv_id}
+
+
+@app.delete("/api/investigations")
+def api_clear_investigations() -> dict[str, Any]:
+    count = clear_investigations()
+    return {"cleared": True, "deleted_count": count}
 
 
 @app.get("/api/graph")

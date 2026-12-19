@@ -1,14 +1,22 @@
-import React, { useState } from 'react';
-import { Database, History, Plus, UserCheck } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Database, History, Plus, Search, Trash2, UserCheck } from 'lucide-react';
 import { api } from '../api';
 import type { InvestigationRecord, ThreatActor } from '../types';
 
 export const CorpusManager: React.FC<{
   actors: ThreatActor[];
   investigations: InvestigationRecord[];
+  activeInvestigationId?: string | null;
   onRefresh: () => void;
   onSelectInvestigation: (inv: InvestigationRecord) => void;
-}> = ({ actors, investigations, onRefresh, onSelectInvestigation }) => {
+  onDeletedInvestigation?: (deletedId: string | 'ALL') => void;
+}> = ({
+  actors,
+  investigations,
+  onRefresh,
+  onSelectInvestigation,
+  onDeletedInvestigation,
+}) => {
   const [showAdd, setShowAdd] = useState(false);
   const [alias, setAlias] = useState('');
   const [aliasesCsv, setAliasesCsv] = useState('');
@@ -17,6 +25,23 @@ export const CorpusManager: React.FC<{
   const [walletsCsv, setWalletsCsv] = useState('');
   const [sampleText, setSampleText] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Search history filtering & delete state
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+
+  const filteredInvestigations = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return investigations;
+    return investigations.filter(
+      (inv) =>
+        inv.title.toLowerCase().includes(q) ||
+        inv.target_value.toLowerCase().includes(q) ||
+        (inv.top_candidate_alias || '').toLowerCase().includes(q)
+    );
+  }, [investigations, historyQuery]);
 
   const handleAddActor = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +64,35 @@ export const CorpusManager: React.FC<{
       onRefresh();
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteOne = async (e: React.MouseEvent, invId: string) => {
+    e.stopPropagation();
+    setDeletingId(invId);
+    try {
+      await api.deleteInvestigation(invId);
+      onDeletedInvestigation?.(invId);
+      await onRefresh();
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!confirmClearAll) {
+      setConfirmClearAll(true);
+      setTimeout(() => setConfirmClearAll(false), 4500);
+      return;
+    }
+    setClearingAll(true);
+    try {
+      await api.clearInvestigations();
+      onDeletedInvestigation?.('ALL');
+      setConfirmClearAll(false);
+      await onRefresh();
+    } finally {
+      setClearingAll(false);
     }
   };
 
@@ -138,35 +192,83 @@ export const CorpusManager: React.FC<{
         </div>
       </div>
 
-      {/* Saved Investigation History */}
+      {/* Saved Search & Case History with Delete / Clear */}
       <div className="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <History className="w-5 h-5 text-cyan-400" />
-          <h3 className="text-base font-semibold text-slate-100">
-            Case History ({investigations.length})
-          </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="w-5 h-5 text-cyan-400" />
+            <h3 className="text-base font-semibold text-slate-100">
+              Search &amp; Case History ({investigations.length})
+            </h3>
+          </div>
+          {investigations.length > 0 && (
+            <button
+              onClick={handleClearAll}
+              disabled={clearingAll}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+                confirmClearAll
+                  ? 'bg-rose-500 text-white border-rose-400'
+                  : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {clearingAll ? 'Clearing...' : confirmClearAll ? 'Confirm Clear All?' : 'Clear All'}
+            </button>
+          )}
         </div>
-        {investigations.length === 0 ? (
+
+        {investigations.length > 0 && (
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              value={historyQuery}
+              onChange={(e) => setHistoryQuery(e.target.value)}
+              placeholder="Filter search history by target, title, or actor..."
+              className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+        )}
+
+        {filteredInvestigations.length === 0 ? (
           <p className="text-xs text-slate-400">
-            No saved cases yet. Run an investigation from the Command Center to populate forensic history.
+            {investigations.length === 0
+              ? 'No saved search history yet. Run an investigation from the Attribution Hub to populate history.'
+              : 'No history items match your filter.'}
           </p>
         ) : (
-          <div className="space-y-2.5 max-h-[560px] overflow-y-auto pr-1">
-            {investigations.map((inv) => (
-              <button
+          <div className="space-y-2.5 max-h-[510px] overflow-y-auto pr-1">
+            {filteredInvestigations.map((inv) => (
+              <div
                 key={inv.id}
                 onClick={() => onSelectInvestigation(inv)}
-                className="w-full text-left bg-slate-900/75 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3.5 transition space-y-1"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') onSelectInvestigation(inv);
+                }}
+                className="w-full text-left bg-slate-900/75 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3.5 transition space-y-1 cursor-pointer group"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-100 truncate">{inv.title}</span>
-                  <span className="text-xs font-mono font-bold text-cyan-300 shrink-0">
-                    {inv.attribution_score.toFixed(1)}%
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-mono font-bold text-cyan-300">
+                      {inv.attribution_score.toFixed(1)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteOne(e, inv.id)}
+                      disabled={deletingId === inv.id}
+                      title={`Delete ${inv.title}`}
+                      aria-label={`Delete ${inv.title}`}
+                      className="p-1 rounded-lg bg-slate-950/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/40 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <div className="text-[11px] font-mono text-slate-400 truncate">{inv.target_value}</div>
                 <div className="text-[11px] text-slate-300">{inv.summary}</div>
-              </button>
+              </div>
             ))}
           </div>
         )}

@@ -567,6 +567,49 @@ def get_investigation(inv_id: str) -> dict[str, Any] | None:
         }
 
 
+def delete_investigation(inv_id: str) -> bool:
+    """Delete a saved investigation and prune its exclusive graph case/orphan entities."""
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM investigations WHERE id = ?", (inv_id,))
+        if cur.rowcount == 0:
+            return False
+        conn.execute("DELETE FROM graph_edges WHERE investigation_id = ?", (inv_id,))
+        conn.execute("DELETE FROM graph_nodes WHERE id = ?", (f"case:{inv_id}",))
+        conn.execute(
+            """
+            DELETE FROM graph_nodes
+            WHERE node_type != 'ThreatActor'
+              AND id NOT IN (
+                  SELECT source FROM graph_edges
+                  UNION
+                  SELECT target FROM graph_edges
+              )
+            """
+        )
+        return True
+
+
+def clear_investigations() -> int:
+    """Delete all saved investigations and reset the Knowledge Graph to seeded corpus state."""
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM investigations")
+        deleted_count = cur.rowcount
+        conn.execute("DELETE FROM graph_edges WHERE investigation_id != 'seed'")
+        conn.execute("DELETE FROM graph_nodes WHERE node_type = 'Investigation'")
+        conn.execute(
+            """
+            DELETE FROM graph_nodes
+            WHERE node_type != 'ThreatActor'
+              AND id NOT IN (
+                  SELECT source FROM graph_edges
+                  UNION
+                  SELECT target FROM graph_edges
+              )
+            """
+        )
+        return deleted_count
+
+
 def add_graph_elements(
     nodes: list[dict[str, Any]],
     edges: list[dict[str, Any]],

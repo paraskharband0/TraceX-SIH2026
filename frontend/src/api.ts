@@ -25,6 +25,14 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   listInvestigations: () => request<InvestigationRecord[]>('/api/investigations'),
+  deleteInvestigation: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/api/investigations/${id}`, {
+      method: 'DELETE',
+    }),
+  clearInvestigations: () =>
+    request<{ cleared: boolean; deleted_count: number }>('/api/investigations', {
+      method: 'DELETE',
+    }),
   listActors: () => request<ThreatActor[]>('/api/actors'),
   createActor: (payload: Record<string, unknown>) =>
     request<ThreatActor>('/api/actors', {
