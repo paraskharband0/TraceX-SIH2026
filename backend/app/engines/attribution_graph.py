@@ -217,6 +217,7 @@ def persist_investigation_to_graph(
     crypto_result: dict[str, Any] | None = None,
     pgp_result: dict[str, Any] | None = None,
     alias_result: dict[str, Any] | None = None,
+    workspace_id: str = "default",
 ) -> dict[str, Any]:
     """Insert newly discovered IOCs and attribution links into the persistent Knowledge Graph."""
     nodes: list[dict[str, Any]] = []
@@ -303,13 +304,13 @@ def persist_investigation_to_graph(
         nodes.append({"id": alid, "label": al, "node_type": "Alias", "risk_score": 65.0, "metadata": {}})
         edges.append({"source": case_node_id, "target": alid, "relation": "INVESTIGATES_ALIAS", "weight": 0.85, "evidence": "Handle Input"})
 
-    add_graph_elements(nodes, edges, investigation_id)
+    add_graph_elements(nodes, edges, investigation_id, workspace_id=workspace_id)
     return {"nodes_added": len(nodes), "edges_added": len(edges)}
 
 
-def build_graph_analytics() -> dict[str, Any]:
+def build_graph_analytics(workspace_id: str = "default") -> dict[str, Any]:
     """Load persistent graph into NetworkX and compute centrality + pivot hubs."""
-    nodes, edges = load_graph()
+    nodes, edges = load_graph(workspace_id=workspace_id)
     G = nx.Graph()
     for n in nodes:
         G.add_node(n["id"], **n)

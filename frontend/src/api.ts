@@ -6,8 +6,30 @@ import type {
   ThreatActor,
 } from './types';
 
+const WORKSPACE_STORAGE_KEY = 'tracex_workspace_id';
+
+export function getWorkspaceId(): string {
+  try {
+    let existing = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
+      return existing;
+    }
+    const raw =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    existing = `dev_${raw.slice(0, 20)}`;
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, existing);
+    return existing;
+  } catch {
+    return 'default';
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, options);
+  const headers = new Headers(options?.headers || {});
+  headers.set('X-TraceX-Workspace', getWorkspaceId());
+  const res = await fetch(url, { ...options, headers });
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(errText || `HTTP ${res.status}`);
@@ -68,7 +90,11 @@ export const api = {
   uploadFileForensics: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    const res = await fetch('/api/engines/file-forensics', { method: 'POST', body: fd });
+    const res = await fetch('/api/engines/file-forensics', {
+      method: 'POST',
+      headers: { 'X-TraceX-Workspace': getWorkspaceId() },
+      body: fd,
+    });
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   },

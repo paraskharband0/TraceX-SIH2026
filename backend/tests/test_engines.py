@@ -227,3 +227,42 @@ def test_fastapi_end_to_end_pipeline():
         assert client.get(f"/api/investigations/{data['id']}").status_code == 404
         g_after = client.get("/api/graph").json()
         assert all(n["id"] != f"case:{data['id']}" for n in g_after["nodes"])
+
+
+def test_per_device_workspace_isolation():
+    with TestClient(app) as client:
+        dev_a = {"X-TraceX-Workspace": "dev_device_alpha_01"}
+        dev_b = {"X-TraceX-Workspace": "dev_device_beta_02"}
+
+        # Device A runs an investigation
+        ra = client.post(
+            "/api/investigate",
+            headers=dev_a,
+            json={
+                "title": "Device A Secret Case",
+                "alias": "alpha_only_alias",
+                "live_blockchain_lookup": False,
+                "live_osint_lookup": False,
+            },
+        )
+        assert ra.status_code == 200
+        inv_a_id = ra.json()["id"]
+
+        # Device A sees its case; Device B sees ZERO of Device A's cases
+        list_a = client.get("/api/investigations", headers=dev_a).json()
+        list_b = client.get("/api/investigations", headers=dev_b).json()
+        assert any(i["id"] == inv_a_id for i in list_a)
+        assert all(i["id"] != inv_a_id for i in list_b)
+
+        # Device B cannot read, export, or delete Device A's investigation
+        assert client.get(f"/api/investigations/{inv_a_id}", headers=dev_b).status_code == 404
+        assert client.delete(f"/api/investigations/{inv_a_id}", headers=dev_b).status_code == 404
+
+        # Device B's graph does not contain Device A's case or alias node
+        g_a = client.get("/api/graph", headers=dev_a).json()
+        g_b = client.get("/api/graph", headers=dev_b).json()
+        assert any(n["id"] == f"case:{inv_a_id}" for n in g_a["nodes"])
+        assert all(n["id"] != f"case:{inv_a_id}" for n in g_b["nodes"])
+
+        # Cleanup Device A test case
+        assert client.delete(f"/api/investigations/{inv_a_id}", headers=dev_a).status_code == 200

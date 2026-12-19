@@ -1,4 +1,4 @@
-"""SQLite persistence layer and seeded threat intelligence corpus."""
+"""SQLite persistence layer with per-device workspace isolation and seeded corpus."""
 
 from __future__ import annotations
 
@@ -10,19 +10,40 @@ from pathlib import Path
 from typing import Any, Iterator
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "shadowtrace.db"
+GLOBAL_WORKSPACE = "global"
 
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    return {r[1] for r in rows}
+
+
 def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_conn() as conn:
+        # Migrate legacy tables if workspace_id is missing
+        if "threat_actors" in _existing_tables(conn) and "workspace_id" not in _table_columns(conn, "threat_actors"):
+            conn.execute("ALTER TABLE threat_actors ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'global'")
+        if "investigations" in _existing_tables(conn) and "workspace_id" not in _table_columns(conn, "investigations"):
+            conn.execute("ALTER TABLE investigations ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'")
+        if "graph_nodes" in _existing_tables(conn) and "workspace_id" not in _table_columns(conn, "graph_nodes"):
+            # Rebuild graph tables with composite (workspace_id, id) primary key
+            conn.executescript(
+                """
+                DROP TABLE IF EXISTS graph_nodes;
+                DROP TABLE IF EXISTS graph_edges;
+                """
+            )
+
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS threat_actors (
                 id TEXT PRIMARY KEY,
+                workspace_id TEXT NOT NULL DEFAULT 'global',
                 primary_alias TEXT NOT NULL,
                 aliases_json TEXT NOT NULL DEFAULT '[]',
                 category TEXT NOT NULL DEFAULT 'Unknown',
@@ -41,6 +62,7 @@ def init_db() -> None:
 
             CREATE TABLE IF NOT EXISTS investigations (
                 id TEXT PRIMARY KEY,
+                workspace_id TEXT NOT NULL DEFAULT 'default',
                 title TEXT NOT NULL,
                 target_type TEXT NOT NULL,
                 target_value TEXT NOT NULL,
@@ -56,27 +78,41 @@ def init_db() -> None:
             );
 
             CREATE TABLE IF NOT EXISTS graph_nodes (
-                id TEXT PRIMARY KEY,
+                workspace_id TEXT NOT NULL DEFAULT 'global',
+                id TEXT NOT NULL,
                 label TEXT NOT NULL,
                 node_type TEXT NOT NULL,
                 risk_score REAL NOT NULL DEFAULT 0.0,
                 metadata_json TEXT NOT NULL DEFAULT '{}',
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (workspace_id, id)
             );
 
             CREATE TABLE IF NOT EXISTS graph_edges (
-                id TEXT PRIMARY KEY,
+                workspace_id TEXT NOT NULL DEFAULT 'global',
+                id TEXT NOT NULL,
                 source TEXT NOT NULL,
                 target TEXT NOT NULL,
                 relation TEXT NOT NULL,
                 weight REAL NOT NULL DEFAULT 1.0,
                 evidence TEXT DEFAULT '',
                 investigation_id TEXT DEFAULT '',
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (workspace_id, id)
             );
+
+            CREATE INDEX IF NOT EXISTS idx_inv_ws ON investigations (workspace_id, updated_at);
+            CREATE INDEX IF NOT EXISTS idx_actors_ws ON threat_actors (workspace_id);
+            CREATE INDEX IF NOT EXISTS idx_nodes_ws ON graph_nodes (workspace_id);
+            CREATE INDEX IF NOT EXISTS idx_edges_ws ON graph_edges (workspace_id, investigation_id);
             """
         )
         seed_initial_corpus(conn)
+
+
+def _existing_tables(conn: sqlite3.Connection) -> set[str]:
+    rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    return {r[0] for r in rows}
 
 
 @contextmanager
@@ -299,6 +335,7 @@ SEED_ACTORS: list[dict[str, Any]] = [
 def _row_to_actor(row: sqlite3.Row) -> dict[str, Any]:
     return {
         "id": row["id"],
+        "workspace_id": row["workspace_id"],
         "primary_alias": row["primary_alias"],
         "aliases": json.loads(row["aliases_json"]),
         "category": row["category"],
@@ -317,22 +354,24 @@ def _row_to_actor(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def seed_initial_corpus(conn: sqlite3.Connection) -> None:
-    count = conn.execute("SELECT COUNT(*) FROM threat_actors").fetchone()[0]
-    if count > 0:
+    count = conn.execute("SELECT COUNT(*) FROM threat_actors WHERE workspace_id = ?", (GLOBAL_WORKSPACE,)).fetchone()[0]
+    graph_count = conn.execute("SELECT COUNT(*) FROM graph_nodes WHERE workspace_id = ?", (GLOBAL_WORKSPACE,)).fetchone()[0]
+    if count > 0 and graph_count > 0:
         return
     now = utc_now_iso()
     for actor in SEED_ACTORS:
         conn.execute(
             """
-            INSERT INTO threat_actors (
-                id, primary_alias, aliases_json, category, origin_region,
+            INSERT OR IGNORE INTO threat_actors (
+                id, workspace_id, primary_alias, aliases_json, category, origin_region,
                 expected_utc_offset, pgp_fingerprint, emails_json,
                 crypto_wallets_json, infra_iocs_json, writing_samples_json,
                 activity_hours_json, notes, severity, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 actor["id"],
+                GLOBAL_WORKSPACE,
                 actor["primary_alias"],
                 json.dumps(actor["aliases"]),
                 actor["category"],
@@ -349,9 +388,9 @@ def seed_initial_corpus(conn: sqlite3.Connection) -> None:
                 now,
             ),
         )
-        # Seed baseline knowledge graph entities for this actor
         _upsert_node(
             conn,
+            GLOBAL_WORKSPACE,
             actor["id"],
             actor["primary_alias"],
             "ThreatActor",
@@ -361,28 +400,29 @@ def seed_initial_corpus(conn: sqlite3.Connection) -> None:
         )
         for alias in actor["aliases"][:2]:
             aid = f"alias:{alias}"
-            _upsert_node(conn, aid, alias, "Alias", 55.0, {}, now)
-            _upsert_edge(conn, actor["id"], aid, "KNOWN_ALIAS", 0.9, "Corpus Intel", "seed", now)
+            _upsert_node(conn, GLOBAL_WORKSPACE, aid, alias, "Alias", 55.0, {}, now)
+            _upsert_edge(conn, GLOBAL_WORKSPACE, actor["id"], aid, "KNOWN_ALIAS", 0.9, "Corpus Intel", "seed", now)
         for wallet in actor["crypto_wallets"]:
             wid = f"wallet:{wallet}"
-            _upsert_node(conn, wid, wallet[:14] + "...", "CryptoWallet", 70.0, {"address": wallet}, now)
-            _upsert_edge(conn, actor["id"], wid, "CONTROLS_WALLET", 0.95, "Historical Attribution", "seed", now)
+            _upsert_node(conn, GLOBAL_WORKSPACE, wid, wallet[:14] + "...", "CryptoWallet", 70.0, {"address": wallet}, now)
+            _upsert_edge(conn, GLOBAL_WORKSPACE, actor["id"], wid, "CONTROLS_WALLET", 0.95, "Historical Attribution", "seed", now)
         for aid_id in actor["infra_iocs"].get("analytics_ids", []):
             gid = f"analytics:{aid_id}"
-            _upsert_node(conn, gid, aid_id, "AnalyticsID", 85.0, {"tracker": aid_id}, now)
-            _upsert_edge(conn, actor["id"], gid, "SHARED_ANALYTICS_ID", 0.92, "Historical Opsec Leak", "seed", now)
+            _upsert_node(conn, GLOBAL_WORKSPACE, gid, aid_id, "AnalyticsID", 85.0, {"tracker": aid_id}, now)
+            _upsert_edge(conn, GLOBAL_WORKSPACE, actor["id"], gid, "SHARED_ANALYTICS_ID", 0.92, "Historical Opsec Leak", "seed", now)
         for fhash in actor["infra_iocs"].get("favicon_hashes", []):
             fid = f"favicon:{fhash}"
-            _upsert_node(conn, fid, f"mmh3:{fhash}", "FaviconHash", 70.0, {"hash": fhash}, now)
-            _upsert_edge(conn, actor["id"], fid, "USED_FAVICON", 0.85, "Shodan Favicon Fingerprint", "seed", now)
+            _upsert_node(conn, GLOBAL_WORKSPACE, fid, f"mmh3:{fhash}", "FaviconHash", 70.0, {"hash": fhash}, now)
+            _upsert_edge(conn, GLOBAL_WORKSPACE, actor["id"], fid, "USED_FAVICON", 0.85, "Shodan Favicon Fingerprint", "seed", now)
         if actor["pgp_fingerprint"]:
             pid = f"pgp:{actor['pgp_fingerprint']}"
-            _upsert_node(conn, pid, actor["pgp_fingerprint"][:16] + "...", "PGPKey", 80.0, {"fingerprint": actor["pgp_fingerprint"]}, now)
-            _upsert_edge(conn, actor["id"], pid, "SIGNS_WITH_PGP", 0.98, "PGP Identity Key", "seed", now)
+            _upsert_node(conn, GLOBAL_WORKSPACE, pid, actor["pgp_fingerprint"][:16] + "...", "PGPKey", 80.0, {"fingerprint": actor["pgp_fingerprint"]}, now)
+            _upsert_edge(conn, GLOBAL_WORKSPACE, actor["id"], pid, "SIGNS_WITH_PGP", 0.98, "PGP Identity Key", "seed", now)
 
 
 def _upsert_node(
     conn: sqlite3.Connection,
+    workspace_id: str,
     node_id: str,
     label: str,
     node_type: str,
@@ -392,20 +432,21 @@ def _upsert_node(
 ) -> None:
     conn.execute(
         """
-        INSERT INTO graph_nodes (id, label, node_type, risk_score, metadata_json, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
+        INSERT INTO graph_nodes (workspace_id, id, label, node_type, risk_score, metadata_json, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(workspace_id, id) DO UPDATE SET
             label=excluded.label,
             risk_score=MAX(graph_nodes.risk_score, excluded.risk_score),
             metadata_json=excluded.metadata_json,
             updated_at=excluded.updated_at
         """,
-        (node_id, label, node_type, risk_score, json.dumps(metadata), now),
+        (workspace_id, node_id, label, node_type, risk_score, json.dumps(metadata), now),
     )
 
 
 def _upsert_edge(
     conn: sqlite3.Connection,
+    workspace_id: str,
     source: str,
     target: str,
     relation: str,
@@ -417,43 +458,50 @@ def _upsert_edge(
     edge_id = f"{source}__{relation}__{target}"
     conn.execute(
         """
-        INSERT INTO graph_edges (id, source, target, relation, weight, evidence, investigation_id, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
+        INSERT INTO graph_edges (workspace_id, id, source, target, relation, weight, evidence, investigation_id, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(workspace_id, id) DO UPDATE SET
             weight=MAX(graph_edges.weight, excluded.weight),
             evidence=excluded.evidence,
             updated_at=excluded.updated_at
         """,
-        (edge_id, source, target, relation, weight, evidence, investigation_id, now),
+        (workspace_id, edge_id, source, target, relation, weight, evidence, investigation_id, now),
     )
 
 
-def list_actors() -> list[dict[str, Any]]:
+def list_actors(workspace_id: str = "default") -> list[dict[str, Any]]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM threat_actors ORDER BY created_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM threat_actors WHERE workspace_id IN (?, ?) ORDER BY created_at DESC",
+            (GLOBAL_WORKSPACE, workspace_id),
+        ).fetchall()
         return [_row_to_actor(r) for r in rows]
 
 
-def get_actor(actor_id: str) -> dict[str, Any] | None:
+def get_actor(actor_id: str, workspace_id: str = "default") -> dict[str, Any] | None:
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM threat_actors WHERE id = ?", (actor_id,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM threat_actors WHERE id = ? AND workspace_id IN (?, ?)",
+            (actor_id, GLOBAL_WORKSPACE, workspace_id),
+        ).fetchone()
         return _row_to_actor(row) if row else None
 
 
-def create_actor(actor: dict[str, Any]) -> dict[str, Any]:
+def create_actor(actor: dict[str, Any], workspace_id: str = "default") -> dict[str, Any]:
     now = utc_now_iso()
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO threat_actors (
-                id, primary_alias, aliases_json, category, origin_region,
+                id, workspace_id, primary_alias, aliases_json, category, origin_region,
                 expected_utc_offset, pgp_fingerprint, emails_json,
                 crypto_wallets_json, infra_iocs_json, writing_samples_json,
                 activity_hours_json, notes, severity, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 actor["id"],
+                workspace_id,
                 actor["primary_alias"],
                 json.dumps(actor.get("aliases", [])),
                 actor.get("category", "Suspected Actor"),
@@ -472,6 +520,7 @@ def create_actor(actor: dict[str, Any]) -> dict[str, Any]:
         )
         _upsert_node(
             conn,
+            workspace_id,
             actor["id"],
             actor["primary_alias"],
             "ThreatActor",
@@ -479,19 +528,19 @@ def create_actor(actor: dict[str, Any]) -> dict[str, Any]:
             {"category": actor.get("category", "")},
             now,
         )
-    return get_actor(actor["id"])  # type: ignore[return-value]
+    return get_actor(actor["id"], workspace_id)  # type: ignore[return-value]
 
 
-def save_investigation(inv: dict[str, Any]) -> None:
+def save_investigation(inv: dict[str, Any], workspace_id: str = "default") -> None:
     now = utc_now_iso()
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO investigations (
-                id, title, target_type, target_value, status,
+                id, workspace_id, title, target_type, target_value, status,
                 attribution_score, confidence_tier, top_candidate_id,
                 top_candidate_alias, summary, results_json, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 status=excluded.status,
                 attribution_score=excluded.attribution_score,
@@ -504,6 +553,7 @@ def save_investigation(inv: dict[str, Any]) -> None:
             """,
             (
                 inv["id"],
+                workspace_id,
                 inv["title"],
                 inv["target_type"],
                 inv["target_value"],
@@ -520,9 +570,12 @@ def save_investigation(inv: dict[str, Any]) -> None:
         )
 
 
-def list_investigations() -> list[dict[str, Any]]:
+def list_investigations(workspace_id: str = "default") -> list[dict[str, Any]]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM investigations ORDER BY updated_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM investigations WHERE workspace_id = ? ORDER BY updated_at DESC",
+            (workspace_id,),
+        ).fetchall()
         out = []
         for r in rows:
             out.append(
@@ -545,9 +598,12 @@ def list_investigations() -> list[dict[str, Any]]:
         return out
 
 
-def get_investigation(inv_id: str) -> dict[str, Any] | None:
+def get_investigation(inv_id: str, workspace_id: str = "default") -> dict[str, Any] | None:
     with get_conn() as conn:
-        r = conn.execute("SELECT * FROM investigations WHERE id = ?", (inv_id,)).fetchone()
+        r = conn.execute(
+            "SELECT * FROM investigations WHERE id = ? AND workspace_id = ?",
+            (inv_id, workspace_id),
+        ).fetchone()
         if not r:
             return None
         return {
@@ -567,45 +623,48 @@ def get_investigation(inv_id: str) -> dict[str, Any] | None:
         }
 
 
-def delete_investigation(inv_id: str) -> bool:
-    """Delete a saved investigation and prune its exclusive graph case/orphan entities."""
+def delete_investigation(inv_id: str, workspace_id: str = "default") -> bool:
+    """Delete a saved investigation in this workspace and prune exclusive graph entities."""
     with get_conn() as conn:
-        cur = conn.execute("DELETE FROM investigations WHERE id = ?", (inv_id,))
+        cur = conn.execute(
+            "DELETE FROM investigations WHERE id = ? AND workspace_id = ?",
+            (inv_id, workspace_id),
+        )
         if cur.rowcount == 0:
             return False
-        conn.execute("DELETE FROM graph_edges WHERE investigation_id = ?", (inv_id,))
-        conn.execute("DELETE FROM graph_nodes WHERE id = ?", (f"case:{inv_id}",))
+        conn.execute(
+            "DELETE FROM graph_edges WHERE workspace_id = ? AND investigation_id = ?",
+            (workspace_id, inv_id),
+        )
+        conn.execute(
+            "DELETE FROM graph_nodes WHERE workspace_id = ? AND id = ?",
+            (workspace_id, f"case:{inv_id}"),
+        )
         conn.execute(
             """
             DELETE FROM graph_nodes
-            WHERE node_type != 'ThreatActor'
+            WHERE workspace_id = ?
+              AND node_type != 'ThreatActor'
               AND id NOT IN (
-                  SELECT source FROM graph_edges
+                  SELECT source FROM graph_edges WHERE workspace_id = ?
                   UNION
-                  SELECT target FROM graph_edges
+                  SELECT target FROM graph_edges WHERE workspace_id = ?
               )
-            """
+            """,
+            (workspace_id, workspace_id, workspace_id),
         )
         return True
 
 
-def clear_investigations() -> int:
-    """Delete all saved investigations and reset the Knowledge Graph to seeded corpus state."""
+def clear_investigations(workspace_id: str = "default") -> int:
+    """Delete all saved investigations for this workspace and reset its graph additions."""
     with get_conn() as conn:
-        cur = conn.execute("DELETE FROM investigations")
+        cur = conn.execute("DELETE FROM investigations WHERE workspace_id = ?", (workspace_id,))
         deleted_count = cur.rowcount
-        conn.execute("DELETE FROM graph_edges WHERE investigation_id != 'seed'")
-        conn.execute("DELETE FROM graph_nodes WHERE node_type = 'Investigation'")
+        conn.execute("DELETE FROM graph_edges WHERE workspace_id = ?", (workspace_id,))
         conn.execute(
-            """
-            DELETE FROM graph_nodes
-            WHERE node_type != 'ThreatActor'
-              AND id NOT IN (
-                  SELECT source FROM graph_edges
-                  UNION
-                  SELECT target FROM graph_edges
-              )
-            """
+            "DELETE FROM graph_nodes WHERE workspace_id = ? AND node_type != 'ThreatActor'",
+            (workspace_id,),
         )
         return deleted_count
 
@@ -614,12 +673,14 @@ def add_graph_elements(
     nodes: list[dict[str, Any]],
     edges: list[dict[str, Any]],
     investigation_id: str,
+    workspace_id: str = "default",
 ) -> None:
     now = utc_now_iso()
     with get_conn() as conn:
         for n in nodes:
             _upsert_node(
                 conn,
+                workspace_id,
                 n["id"],
                 n["label"],
                 n["node_type"],
@@ -630,6 +691,7 @@ def add_graph_elements(
         for e in edges:
             _upsert_edge(
                 conn,
+                workspace_id,
                 e["source"],
                 e["target"],
                 e["relation"],
@@ -640,23 +702,38 @@ def add_graph_elements(
             )
 
 
-def load_graph() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def load_graph(workspace_id: str = "default") -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load global seeded corpus graph merged with this device workspace's own entities."""
     with get_conn() as conn:
-        nrows = conn.execute("SELECT * FROM graph_nodes").fetchall()
-        erows = conn.execute("SELECT * FROM graph_edges").fetchall()
-        nodes = [
-            {
-                "id": r["id"],
+        nrows = conn.execute(
+            "SELECT * FROM graph_nodes WHERE workspace_id IN (?, ?)",
+            (GLOBAL_WORKSPACE, workspace_id),
+        ).fetchall()
+        erows = conn.execute(
+            "SELECT * FROM graph_edges WHERE workspace_id IN (?, ?)",
+            (GLOBAL_WORKSPACE, workspace_id),
+        ).fetchall()
+
+        node_map: dict[str, dict[str, Any]] = {}
+        for r in nrows:
+            nid = r["id"]
+            cand = {
+                "id": nid,
                 "label": r["label"],
                 "node_type": r["node_type"],
                 "risk_score": r["risk_score"],
                 "metadata": json.loads(r["metadata_json"]),
             }
-            for r in nrows
-        ]
-        edges = [
-            {
-                "id": r["id"],
+            if nid in node_map:
+                node_map[nid]["risk_score"] = max(node_map[nid]["risk_score"], cand["risk_score"])
+            else:
+                node_map[nid] = cand
+
+        edge_map: dict[str, dict[str, Any]] = {}
+        for r in erows:
+            eid = r["id"]
+            edge_map[eid] = {
+                "id": eid,
                 "source": r["source"],
                 "target": r["target"],
                 "relation": r["relation"],
@@ -664,6 +741,4 @@ def load_graph() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "evidence": r["evidence"],
                 "investigation_id": r["investigation_id"],
             }
-            for r in erows
-        ]
-        return nodes, edges
+        return list(node_map.values()), list(edge_map.values())

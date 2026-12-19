@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 import socket
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -66,6 +67,19 @@ def _check_tor_socks() -> bool:
         return False
 
 
+def get_workspace_id(request: Request) -> str:
+    """Resolve per-device workspace isolation ID from header or query param."""
+    raw = (
+        request.headers.get("X-TraceX-Workspace")
+        or request.query_params.get("workspace_id")
+        or "default"
+    ).strip()
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "", raw)[:64]
+    if len(cleaned) < 4 or cleaned.lower() == "global":
+        return "default"
+    return cleaned
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -88,13 +102,14 @@ app.add_middleware(
 
 
 @app.get("/api/health")
-def health_check() -> dict[str, Any]:
-    actors = list_actors()
-    invs = list_investigations()
-    graph = build_graph_analytics()
+def health_check(workspace_id: str = Depends(get_workspace_id)) -> dict[str, Any]:
+    actors = list_actors(workspace_id)
+    invs = list_investigations(workspace_id)
+    graph = build_graph_analytics(workspace_id)
     tor_ready = _check_tor_socks()
     return {
         "status": "operational",
+        "workspace_id": workspace_id,
         "tor_socks5_active": tor_ready,
         "corpus_actors": len(actors),
         "saved_investigations": len(invs),
@@ -174,9 +189,12 @@ def get_investigation_presets() -> list[dict[str, Any]]:
 
 
 @app.post("/api/investigate")
-async def run_full_investigation(req: FullInvestigationRequest) -> dict[str, Any]:
+async def run_full_investigation(
+    req: FullInvestigationRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
     """Run all applicable forensic & ML engines and fuse into an attribution dossier."""
-    actors = list_actors()
+    actors = list_actors(workspace_id)
     inv_id = f"inv_{uuid.uuid4().hex[:10]}"
 
     web_result: dict[str, Any] | None = None
@@ -299,6 +317,7 @@ async def run_full_investigation(req: FullInvestigationRequest) -> dict[str, Any
         crypto_result=crypto_result,
         pgp_result=pgp_result,
         alias_result=alias_result,
+        workspace_id=workspace_id,
     )
 
     top = fusion.get("top_candidate") or {}
@@ -323,6 +342,7 @@ async def run_full_investigation(req: FullInvestigationRequest) -> dict[str, Any
     now = utc_now_iso()
     inv_record = {
         "id": inv_id,
+        "workspace_id": workspace_id,
         "title": req.title,
         "target_type": target_type,
         "target_value": str(target_value),
@@ -336,7 +356,7 @@ async def run_full_investigation(req: FullInvestigationRequest) -> dict[str, Any
         "created_at": now,
         "updated_at": now,
     }
-    save_investigation(inv_record)
+    save_investigation(inv_record, workspace_id=workspace_id)
     return inv_record
 
 
@@ -346,28 +366,40 @@ async def api_web_scan(req: WebScanRequest) -> dict[str, Any]:
 
 
 @app.post("/api/engines/stylometry")
-def api_stylometry(req: StylometryCompareRequest) -> dict[str, Any]:
+def api_stylometry(
+    req: StylometryCompareRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
     if req.text_b and req.text_b.strip():
         return {"mode": "pairwise", **compare_two_texts(req.text_a, req.text_b)}
-    actors = list_actors()
+    actors = list_actors(workspace_id)
     return {"mode": "corpus_attribution", **attribute_text_to_actors(req.text_a, actors)}
 
 
 @app.post("/api/engines/temporal")
-def api_temporal(req: TemporalAnalyzeRequest) -> dict[str, Any]:
-    actors = list_actors()
+def api_temporal(
+    req: TemporalAnalyzeRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    actors = list_actors(workspace_id)
     return analyze_temporal_pattern(req.timestamps, actors=actors)
 
 
 @app.post("/api/engines/crypto")
-async def api_crypto(req: CryptoAnalyzeRequest) -> dict[str, Any]:
-    actors = list_actors()
+async def api_crypto(
+    req: CryptoAnalyzeRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    actors = list_actors(workspace_id)
     return await analyze_crypto_addresses(req.addresses, actors=actors, live_lookup=req.live_lookup)
 
 
 @app.post("/api/engines/alias")
-async def api_alias(req: AliasAnalyzeRequest) -> dict[str, Any]:
-    actors = list_actors()
+async def api_alias(
+    req: AliasAnalyzeRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    actors = list_actors(workspace_id)
     return await correlate_alias(req.alias, actors=actors, live_osint_lookup=req.live_osint_lookup)
 
 
@@ -455,12 +487,15 @@ async def api_compare_sites(req: CompareSitesRequest) -> dict[str, Any]:
 
 
 @app.post("/api/engines/file-forensics")
-async def api_file_forensics(file: UploadFile = File(...)) -> dict[str, Any]:
+async def api_file_forensics(
+    file: UploadFile = File(...),
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
     content = await file.read()
     if len(content) > 12 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File exceeds 12MB analysis limit")
     report = analyze_uploaded_file(file.filename or "artifact.bin", content)
-    actors = list_actors()
+    actors = list_actors(workspace_id)
     text = report.get("extracted_text", "")
     stylometry = attribute_text_to_actors(text, actors) if len(text) > 30 else None
     iocs = report.get("iocs", {})
@@ -485,40 +520,52 @@ async def api_file_forensics(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 @app.get("/api/actors")
-def api_list_actors() -> list[dict[str, Any]]:
-    return list_actors()
+def api_list_actors(workspace_id: str = Depends(get_workspace_id)) -> list[dict[str, Any]]:
+    return list_actors(workspace_id)
 
 
 @app.post("/api/actors")
-def api_create_actor(req: CreateActorRequest) -> dict[str, Any]:
+def api_create_actor(
+    req: CreateActorRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
     aid = f"actor_{uuid.uuid4().hex[:8]}"
-    return create_actor({"id": aid, **req.model_dump()})
+    return create_actor({"id": aid, **req.model_dump()}, workspace_id=workspace_id)
 
 
 @app.get("/api/actors/{actor_id}")
-def api_get_actor(actor_id: str) -> dict[str, Any]:
-    actor = get_actor(actor_id)
+def api_get_actor(
+    actor_id: str,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    actor = get_actor(actor_id, workspace_id)
     if not actor:
         raise HTTPException(status_code=404, detail="Threat actor not found")
     return actor
 
 
 @app.get("/api/investigations")
-def api_list_investigations() -> list[dict[str, Any]]:
-    return list_investigations()
+def api_list_investigations(workspace_id: str = Depends(get_workspace_id)) -> list[dict[str, Any]]:
+    return list_investigations(workspace_id)
 
 
 @app.get("/api/investigations/{inv_id}")
-def api_get_investigation(inv_id: str) -> dict[str, Any]:
-    inv = get_investigation(inv_id)
+def api_get_investigation(
+    inv_id: str,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    inv = get_investigation(inv_id, workspace_id)
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found")
     return inv
 
 
 @app.get("/api/investigations/{inv_id}/export")
-def api_export_investigation(inv_id: str) -> PlainTextResponse:
-    inv = get_investigation(inv_id)
+def api_export_investigation(
+    inv_id: str,
+    workspace_id: str = Depends(get_workspace_id),
+) -> PlainTextResponse:
+    inv = get_investigation(inv_id, workspace_id)
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found")
     md = generate_markdown_dossier(inv)
@@ -529,22 +576,25 @@ def api_export_investigation(inv_id: str) -> PlainTextResponse:
 
 
 @app.delete("/api/investigations/{inv_id}")
-def api_delete_investigation(inv_id: str) -> dict[str, Any]:
-    deleted = delete_investigation(inv_id)
+def api_delete_investigation(
+    inv_id: str,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, Any]:
+    deleted = delete_investigation(inv_id, workspace_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Investigation not found")
     return {"deleted": True, "id": inv_id}
 
 
 @app.delete("/api/investigations")
-def api_clear_investigations() -> dict[str, Any]:
-    count = clear_investigations()
+def api_clear_investigations(workspace_id: str = Depends(get_workspace_id)) -> dict[str, Any]:
+    count = clear_investigations(workspace_id)
     return {"cleared": True, "deleted_count": count}
 
 
 @app.get("/api/graph")
-def api_get_graph() -> dict[str, Any]:
-    return build_graph_analytics()
+def api_get_graph(workspace_id: str = Depends(get_workspace_id)) -> dict[str, Any]:
+    return build_graph_analytics(workspace_id)
 
 
 # Serve built React frontend if present

@@ -17,6 +17,7 @@ import {
   UserSearch,
 } from 'lucide-react';
 import type { InvestigationRecord } from '../types';
+import { getWorkspaceId } from '../api';
 
 const TIER_STYLES: Record<string, string> = {
   'CRITICAL ATTRIBUTION': 'bg-[#ff4800]/20 text-[#ff6224] border-[#ff4800]/50',
@@ -190,7 +191,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
             {top && <ModalityRadarChart scores={top.modality_scores} />}
             <div className="flex flex-col gap-2 shrink-0">
               <a
-                href={`/api/investigations/${investigation.id}/export`}
+                href={`/api/investigations/${investigation.id}/export?workspace_id=${encodeURIComponent(getWorkspaceId())}`}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-medium text-cyan-200 transition"
               >
                 <Download className="w-4 h-4" />

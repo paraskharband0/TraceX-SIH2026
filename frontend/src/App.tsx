@@ -15,7 +15,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { api } from './api';
+import { api, getWorkspaceId } from './api';
 import { CorpusManager } from './components/CorpusManager';
 import { ForensicLabs } from './components/ForensicLabs';
 import { KnowledgeGraph } from './components/KnowledgeGraph';
@@ -650,7 +650,9 @@ export function App() {
           style={{ width: `${Math.max(12, scrollPct)}%` }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.2em] text-white/45 uppercase">
-          <span>TRACEX // DARK WEB THREAT ATTRIBUTION SUITE</span>
+          <span>
+            TRACEX // ISOLATED DEVICE SESSION ({getWorkspaceId().slice(0, 10)})
+          </span>
           <span className="text-[#ffb347]/80">
             LAYER {String(health?.engines.length ?? 7).padStart(2, '0')} / 07 ·{' '}
             {health?.graph_stats.total_nodes ?? 0} ENTITIES
