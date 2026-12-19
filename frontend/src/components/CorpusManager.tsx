@@ -109,7 +109,7 @@ export const CorpusManager: React.FC<{
           </div>
           <button
             onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-medium text-cyan-200 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full vermilion-btn font-mono text-[11px] font-bold tracking-[0.12em] uppercase transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Enroll Actor Profile

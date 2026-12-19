@@ -2,12 +2,11 @@
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background:
-      radial-gradient(ellipse 80% 50% at 20% -10%, rgba(6, 182, 212, 0.14), transparent),
-      radial-gradient(ellipse 60% 40% at 85% 0%, rgba(59, 130, 246, 0.10), transparent),
-      #05080f;
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #05060a;
+    color: #eef3ff;
     min-height: 100vh;
+    overflow-x: hidden;
   }
 
   ::-webkit-scrollbar {
@@ -15,34 +14,117 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #070b14;
+    background: #05060a;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: rgba(255, 255, 255, 0.14);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: rgba(255, 72, 0, 0.45);
   }
+}
+
+.font-display {
+  font-family: 'Orbitron', 'Space Grotesk', sans-serif;
+}
+
+.font-anton {
+  font-family: 'Anton', 'Orbitron', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Techkriti-inspired 22px radial dot matrix + 3D Verse deep horizon wash */
+.hud-dot-matrix {
+  background-image: radial-gradient(rgba(255, 195, 140, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 .cyber-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
+/* 3D Verse / Techkriti dark translucent glass surfaces with 1px hairline border */
 .glass-panel {
-  background: linear-gradient(160deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 14, 26, 0.90) 100%);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.16);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+  background: rgba(11, 11, 15, 0.76);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.85);
 }
 
 .glass-panel-glow {
-  background: linear-gradient(160deg, rgba(15, 23, 42, 0.90) 0%, rgba(8, 13, 24, 0.95) 100%);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(34, 211, 238, 0.30);
-  box-shadow: 0 0 40px -15px rgba(34, 211, 238, 0.25);
+  background: linear-gradient(155deg, rgba(16, 13, 19, 0.88) 0%, rgba(8, 9, 13, 0.92) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 179, 71, 0.28);
+  box-shadow:
+    0 0 48px -18px rgba(255, 72, 0, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Techkriti Conic-Spinning Glow CTA Pill */
+@keyframes spin-conic {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.conic-cta-wrap {
+  position: relative;
+  display: inline-flex;
+  padding: 1.5px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.conic-cta-ring {
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    #ff4800 75deg,
+    #ffb347 140deg,
+    transparent 210deg,
+    #7fe3ff 290deg,
+    transparent 360deg
+  );
+  animation: spin-conic 4.5s linear infinite;
+}
+
+.conic-cta-inner {
+  position: relative;
+  z-index: 1;
+  background: rgba(11, 9, 12, 0.94);
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 179, 71, 0.28);
+}
+
+.amber-text-glow {
+  text-shadow: 0 0 22px rgba(255, 179, 71, 0.45);
+}
+
+.lime-pill {
+  background: #b6ff3d;
+  color: #16062c;
+  box-shadow: 0 0 22px rgba(182, 255, 61, 0.4);
+}
+
+.vermilion-btn {
+  background: #ff4800;
+  color: #09080a;
+  box-shadow: 0 0 24px -4px rgba(255, 72, 0, 0.5);
+}
+.vermilion-btn:hover {
+  background: #ff6224;
+  box-shadow: 0 0 32px -2px rgba(255, 72, 0, 0.65);
 }
