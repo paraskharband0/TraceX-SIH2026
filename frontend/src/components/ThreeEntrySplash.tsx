@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { ArrowRight } from 'lucide-react';
 
 const BOOT_PHASES = [
-  'Initializing web, TLS & RDAP scanners',
-  'Loading stylometry & Burrows Delta models',
-  'Preparing blockchain & PGP parsers',
-  'Building multi-tenant entity graph',
-  'TraceX workbench ready',
+  'Decrypting network & Tor inspection channels',
+  'Calibrating TF-IDF & Burrows Delta authorship models',
+  'Arming Keccak-256 & blockchain co-spend clustering',
+  'Hydrating multi-hop entity attribution graph',
+  'TraceX forensic workbench ready',
 ];
 
 export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -18,12 +18,12 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
   const dismiss = () => {
     if (exiting) return;
     setExiting(true);
-    setTimeout(onDone, 650);
+    setTimeout(onDone, 620);
   };
 
   useEffect(() => {
     const start = performance.now();
-    const duration = 2200;
+    const duration = 2600;
     let rafPct = 0;
 
     const tickPct = (now: number) => {
@@ -35,8 +35,8 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       } else {
         setTimeout(() => {
           setExiting(true);
-          setTimeout(onDone, 650);
-        }, 380);
+          setTimeout(onDone, 620);
+        }, 450);
       }
     };
     rafPct = requestAnimationFrame(tickPct);
@@ -55,141 +55,215 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       const h = container.clientHeight || window.innerHeight;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-      camera.position.set(0, 0.2, 6.2);
+      const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      camera.position.set(0, 0.15, 7.4);
 
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setSize(w, h);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       container.appendChild(renderer.domElement);
 
-      // Studio monochrome lighting (zero yellow/orange)
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-      const keyLight = new THREE.PointLight(0xffffff, 14, 25);
-      keyLight.position.set(3, 3, 4);
+      // Studio lighting: crisp platinum key + glacier ice rim + emerald depth bounce (zero yellow)
+      scene.add(new THREE.AmbientLight(0xd4d4d8, 0.55));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+      keyLight.position.set(4, 5, 5);
       scene.add(keyLight);
 
-      const rimLight = new THREE.PointLight(0xd4d4d8, 12, 25);
-      rimLight.position.set(-3.5, -2, 3.5);
-      scene.add(rimLight);
-
-      const iceLight = new THREE.PointLight(0x94a3b8, 9, 25);
-      iceLight.position.set(0, 3.5, -3);
+      const iceLight = new THREE.PointLight(0x7dd3fc, 16, 26);
+      iceLight.position.set(-4, 2.5, 4);
       scene.add(iceLight);
 
-      // 3D Extruded Beveled "X" Emblem (two intersecting 3D sculpted bars)
-      const xGroup = new THREE.Group();
-      scene.add(xGroup);
+      const mintLight = new THREE.PointLight(0x34d399, 9, 22);
+      mintLight.position.set(3.5, -3, -2.5);
+      scene.add(mintLight);
 
-      const barShape = new THREE.Shape();
-      const bw = 0.34;
-      const bh = 1.65;
-      barShape.moveTo(-bw, -bh);
-      barShape.lineTo(bw, -bh);
-      barShape.lineTo(bw * 0.72, bh);
-      barShape.lineTo(-bw * 0.72, bh);
-      barShape.closePath();
+      const masterGroup = new THREE.Group();
+      scene.add(masterGroup);
 
-      const extrudeGeo = new THREE.ExtrudeGeometry(barShape, {
-        depth: 0.38,
+      // 4 Sculpted Chamfered Architectural Wings converging around central crystal nexus
+      // Each wing tapers cleanly toward the center so the core breathes instead of overlapping bluntly
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(-0.14, 0.36);
+      wingShape.lineTo(0.14, 0.36);
+      wingShape.lineTo(0.42, 1.88);
+      wingShape.lineTo(0.16, 2.08);
+      wingShape.lineTo(-0.16, 2.08);
+      wingShape.lineTo(-0.42, 1.88);
+      wingShape.closePath();
+
+      const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
+        depth: 0.22,
         bevelEnabled: true,
-        bevelSegments: 4,
+        bevelSegments: 3,
         steps: 1,
-        bevelSize: 0.06,
-        bevelThickness: 0.06,
+        bevelSize: 0.045,
+        bevelThickness: 0.045,
       });
-      extrudeGeo.center();
+      wingGeo.translate(0, 0, -0.11);
 
-      const metalMat = new THREE.MeshStandardMaterial({
-        color: 0x1e1f24,
-        metalness: 0.82,
-        roughness: 0.25,
-        emissive: 0x111114,
-        emissiveIntensity: 0.25,
+      const wingEdgesGeo = new THREE.EdgesGeometry(wingGeo, 20);
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: 0x16181f,
+        metalness: 0.88,
+        roughness: 0.2,
       });
-      const wireMat = new THREE.MeshBasicMaterial({
-        color: 0xd4d4d8,
-        wireframe: true,
+      const wingEdgeMat = new THREE.LineBasicMaterial({
+        color: 0x7dd3fc,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.65,
       });
 
-      const bar1 = new THREE.Mesh(extrudeGeo, metalMat);
-      bar1.rotation.z = Math.PI / 4;
-      const bar1Wire = new THREE.Mesh(extrudeGeo, wireMat);
-      bar1Wire.rotation.z = Math.PI / 4;
-      bar1Wire.scale.setScalar(1.02);
+      const wingAngles = [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4];
+      const wings: Array<{ group: THREE.Group; dirX: number; dirY: number; startZ: number; baseAngle: number }> = [];
 
-      const bar2 = new THREE.Mesh(extrudeGeo, metalMat);
-      bar2.rotation.z = -Math.PI / 4;
-      const bar2Wire = new THREE.Mesh(extrudeGeo, wireMat);
-      bar2Wire.rotation.z = -Math.PI / 4;
-      bar2Wire.scale.setScalar(1.02);
+      wingAngles.forEach((ang, idx) => {
+        const g = new THREE.Group();
+        const mesh = new THREE.Mesh(wingGeo, wingMat);
+        const edges = new THREE.LineSegments(wingEdgesGeo, wingEdgeMat);
 
-      // Brushed platinum core at center of X
-      const coreGeo = new THREE.OctahedronGeometry(0.36, 0);
-      const coreMat = new THREE.MeshStandardMaterial({
-        color: 0xf4f2ed,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.55,
-        metalness: 0.6,
-        roughness: 0.18,
+        // Recessed specular spine rib along each wing
+        const spine = new THREE.Mesh(
+          new THREE.BoxGeometry(0.032, 1.38, 0.27),
+          new THREE.MeshStandardMaterial({
+            color: 0xf4f2ed,
+            metalness: 0.9,
+            roughness: 0.15,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.2,
+          })
+        );
+        spine.position.set(0, 1.18, 0);
+
+        g.add(mesh, edges, spine);
+        g.rotation.z = ang;
+        masterGroup.add(g);
+
+        const dirX = -Math.sin(ang);
+        const dirY = Math.cos(ang);
+        wings.push({
+          group: g,
+          dirX,
+          dirY,
+          startZ: (idx % 2 === 0 ? 1 : -1) * 2.4,
+          baseAngle: ang,
+        });
       });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
 
-      xGroup.add(bar1, bar1Wire, bar2, bar2Wire, coreMesh);
-
-      // 3 Orbiting 3D Torus Rings
-      const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.15, 0.016, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0xe4e4e7, transparent: true, opacity: 0.42 })
+      // Central Multi-Layered Attribution Crystal Nexus
+      const crystalShell = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.46, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          metalness: 0.9,
+          roughness: 0.12,
+          transparent: true,
+          opacity: 0.85,
+          flatShading: true,
+        })
       );
-      ring1.rotation.x = Math.PI / 3;
-
-      const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.45, 0.012, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0x71717a, transparent: true, opacity: 0.4 })
+      const crystalWire = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.52, 0),
+        new THREE.MeshBasicMaterial({
+          color: 0xf4f2ed,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.55,
+        })
       );
-      ring2.rotation.y = Math.PI / 3;
-
-      const ring3 = new THREE.Mesh(
-        new THREE.TorusGeometry(2.75, 0.01, 16, 100),
-        new THREE.MeshBasicMaterial({ color: 0xa1a1aa, transparent: true, opacity: 0.25 })
+      const innerNucleus = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.22, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 1.4,
+        })
       );
-      ring3.rotation.x = -Math.PI / 4;
-      ring3.rotation.y = Math.PI / 5;
+      masterGroup.add(crystalShell, crystalWire, innerNucleus);
 
-      scene.add(ring1, ring2, ring3);
-
-      // Outer 3D Geodesic Wireframe Shell
-      const shell = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(3.2, 1),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.06 })
+      // Calibrated Outer Coordinate Gyroscope & 24 Degree Ticks
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.38, 0.014, 16, 128),
+        new THREE.MeshBasicMaterial({ color: 0xf4f2ed, transparent: true, opacity: 0.48 })
       );
-      scene.add(shell);
+      const midRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.68, 0.011, 16, 128),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.36 })
+      );
+      midRing.rotation.x = Math.PI / 3.2;
 
-      // 200 Orbiting 3D Particles
-      const pCount = 200;
+      const tiltRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.96, 0.009, 12, 128),
+        new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.25 })
+      );
+      tiltRing.rotation.y = Math.PI / 3.4;
+
+      const tickGroup = new THREE.Group();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const tick = new THREE.Mesh(
+          new THREE.BoxGeometry(0.015, i % 6 === 0 ? 0.16 : 0.07, 0.015),
+          new THREE.MeshBasicMaterial({
+            color: i % 6 === 0 ? 0x7dd3fc : 0x94a3b8,
+            transparent: true,
+            opacity: i % 6 === 0 ? 0.85 : 0.35,
+          })
+        );
+        const r = 2.48;
+        tick.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
+        tick.rotation.z = a + Math.PI / 2;
+        tickGroup.add(tick);
+      }
+
+      // 4 Telemetry Beacon Nodes on the midRing
+      const beacons: THREE.Mesh[] = [];
+      for (let i = 0; i < 4; i++) {
+        const b = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 12, 12),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x7dd3fc : 0x34d399 })
+        );
+        midRing.add(b);
+        beacons.push(b);
+      }
+
+      masterGroup.add(outerRing, midRing, tiltRing, tickGroup);
+
+      // Sweeping Volumetric Scan Plane
+      const scanRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.75, 1.82, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+        })
+      );
+      scanRing.rotation.x = Math.PI / 2;
+      masterGroup.add(scanRing);
+
+      // 260 Particle Field converging smoothly
+      const pCount = 260;
       const pPos = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
-        const r = 2.6 + Math.random() * 3.8;
+        const rad = 2.4 + Math.random() * 4.4;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        pPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        pPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-        pPos[i * 3 + 2] = r * Math.cos(phi);
+        pPos[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+        pPos[i * 3 + 1] = rad * Math.sin(phi) * Math.sin(theta);
+        pPos[i * 3 + 2] = rad * Math.cos(phi);
       }
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({ color: 0xd4d4d8, size: 0.036, transparent: true, opacity: 0.45 });
-      const points = new THREE.Points(pGeo, pMat);
+      const points = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.036, transparent: true, opacity: 0.5 })
+      );
       scene.add(points);
 
       let mx = 0;
       let my = 0;
       const onMove = (e: MouseEvent) => {
-        mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.8;
-        my = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 0.6;
+        mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.7;
+        my = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 0.5;
       };
       window.addEventListener('mousemove', onMove);
 
@@ -203,19 +277,46 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
       };
       window.addEventListener('resize', onResize);
 
+      const animStart = performance.now();
       let t = 0;
       const animate = () => {
-        t += 0.018;
-        xGroup.rotation.y = Math.sin(t * 0.7) * 0.55 + mx;
-        xGroup.rotation.x = Math.cos(t * 0.5) * 0.22 + my;
-        coreMesh.rotation.y = t * 1.4;
-        coreMesh.rotation.x = t * 0.9;
-        ring1.rotation.z = t * 0.6;
-        ring2.rotation.z = -t * 0.5;
-        ring2.rotation.x = Math.sin(t * 0.3) * 0.5;
-        ring3.rotation.z = t * 0.35;
-        shell.rotation.y = -t * 0.15;
-        points.rotation.y = t * 0.12;
+        t += 0.016;
+        const elapsed = performance.now() - animStart;
+        // Ease-out convergence over first 1.65s
+        const rawProg = Math.min(1, elapsed / 1650);
+        const ease = 1 - Math.pow(1 - rawProg, 3);
+        const scatter = 1 - ease;
+
+        wings.forEach((wItem, idx) => {
+          wItem.group.position.x = wItem.dirX * scatter * 2.1;
+          wItem.group.position.y = wItem.dirY * scatter * 2.1;
+          wItem.group.position.z = wItem.startZ * scatter;
+          wItem.group.rotation.z = wItem.baseAngle + scatter * (idx % 2 === 0 ? 0.55 : -0.55);
+        });
+
+        masterGroup.rotation.y += (Math.sin(t * 0.55) * 0.36 + mx - masterGroup.rotation.y) * 0.06;
+        masterGroup.rotation.x += (Math.cos(t * 0.45) * 0.16 + my - masterGroup.rotation.x) * 0.06;
+
+        crystalShell.rotation.y = t * 0.9;
+        crystalShell.rotation.x = t * 0.5;
+        crystalWire.rotation.y = -t * 0.6;
+        innerNucleus.rotation.y = t * 1.6;
+
+        outerRing.rotation.z = t * 0.28;
+        tickGroup.rotation.z = -t * 0.22;
+        midRing.rotation.z = -t * 0.42;
+        tiltRing.rotation.z = t * 0.31;
+
+        beacons.forEach((b, i) => {
+          const ba = t * 0.7 + (i * Math.PI) / 2;
+          b.position.set(Math.cos(ba) * 2.68, Math.sin(ba) * 2.68, 0);
+        });
+
+        scanRing.position.y = Math.sin(t * 1.7) * 1.9;
+        const scanScale = 0.72 + (1 - Math.abs(scanRing.position.y) / 2.2) * 0.4;
+        scanRing.scale.setScalar(scanScale);
+
+        points.rotation.y = t * 0.08;
         renderer?.render(scene, camera);
         animId = requestAnimationFrame(animate);
       };
@@ -239,49 +340,47 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-[#101012] flex flex-col items-center justify-between py-10 px-6 transition-all duration-700 ${
+      className={`fixed inset-0 z-50 bg-[#0d0e12] flex flex-col items-center justify-between py-9 px-6 transition-all duration-700 ${
         exiting ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
-      {/* Soft glacier/platinum radial highlight */}
+      {/* Subtle architectural dark-slate radial glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.08) 0%, rgba(255, 255, 255, 0.04) 26%, rgba(16, 16, 18, 0.97) 68%)',
+            'radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.09) 0%, rgba(52, 211, 153, 0.03) 32%, rgba(13, 14, 18, 0.98) 70%)',
         }}
       />
 
-      {/* Top Tag */}
-      <div className="relative z-10 flex items-center gap-2.5 text-xs font-normal text-white/55">
-        <span>Smart India Hackathon 2026</span>
+      {/* Top Brand Bar */}
+      <div className="relative z-10 flex items-center gap-3 text-xs text-white/60">
+        <img src="/tracex-logo.png" alt="TraceX" className="w-6 h-6 object-contain" />
+        <span className="font-display font-medium text-[#f4f2ed]">TraceX</span>
         <span className="text-white/25">·</span>
-        <span className="font-mono text-white/75">SIH26151</span>
+        <span className="font-mono text-[11px] text-white/50">SIH 2026 · SIH26151</span>
       </div>
 
-      {/* Center 3D Extruded X Canvas */}
-      <div ref={mountRef} className="relative z-10 w-full flex-1 min-h-[320px] max-h-[480px]" />
+      {/* Center Sculptural 3D Convergence Stage */}
+      <div ref={mountRef} className="relative z-10 w-full flex-1 min-h-[340px] max-h-[520px]" />
 
-      {/* Bottom Counter & Enter Button */}
-      <div className="relative z-10 flex flex-col items-center gap-4 text-center">
-        <div className="flex items-center gap-4">
-          <span className="font-display text-4xl sm:text-5xl font-light tracking-tight text-[#f4f2ed] tabular-nums">
-            {String(pct).padStart(2, '0')}
-            <span className="text-white/45 text-xl ml-0.5 font-normal">%</span>
-          </span>
-          <div className="text-left">
-            <div className="font-display text-lg font-medium tracking-tight text-[#f4f2ed]">
-              TraceX
-            </div>
-            <div className="text-xs text-white/50">
-              {BOOT_PHASES[phaseIdx]}
-            </div>
-          </div>
+      {/* Bottom Progress Bar & Controls */}
+      <div className="relative z-10 w-full max-w-md flex flex-col items-center gap-3.5 text-center">
+        <div className="w-full h-[2px] rounded-full bg-white/10 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-sky-300 via-[#f4f2ed] to-emerald-300 transition-all duration-100"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+
+        <div className="w-full flex items-center justify-between text-xs">
+          <span className="text-white/55">{BOOT_PHASES[phaseIdx]}</span>
+          <span className="font-mono text-[#f4f2ed] tabular-nums">{String(pct).padStart(2, '0')}%</span>
         </div>
 
         <button
           onClick={dismiss}
-          className="mono-pill-btn mt-1 px-5 py-2 text-xs inline-flex items-center gap-2 cursor-pointer"
+          className="mono-pill-btn mt-1 px-6 py-2 text-xs inline-flex items-center gap-2 cursor-pointer"
         >
           Enter Workbench <ArrowRight className="w-3.5 h-3.5" />
         </button>
