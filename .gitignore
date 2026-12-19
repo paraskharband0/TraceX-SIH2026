@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/data/*.db
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+
+# OS / IDE / Helper
+.DS_Store
+Thumbs.db
+.vscode/
+push_to_github.bat

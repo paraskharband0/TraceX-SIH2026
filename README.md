@@ -1,0 +1,18 @@
+# TraceX v2.0 — Dark Web Threat Actor De-anonymization Platform (SIH 2026)
+
+**Smart India Hackathon (SIH) 2026 — Problem Statement `SIH26151` (Dark Web Threat Actor De-anonymization)**  
+**Team Leader:** Paras Kharbanda (Bennett University)
+
+Multi-modal forensic attribution and threat intelligence platform combining **7 real analytical & ML engines** with an interactive Cyber Threat Intelligence UI and a NetworkX persistent Knowledge Graph.
+
+## Engines Implemented
+1. **Web, Clearnet & `.onion` OSINT + RDAP + CT Logs** (`web_osint.py`, `infra_intel.py`): Live HTTP headers, Security Header Grading (`A+`–`F`), Tech Stack Fingerprinting, X.509 TLS cert & SAN inspection, DNS (`A/AAAA/MX/NS/TXT/CNAME`), RDAP domain & IP ASN/Geo lookup, `crt.sh` Certificate Transparency subdomain discovery, Shodan MurmurHash3 favicon hashing, and optional Tor SOCKS5 (`127.0.0.1:9050`).
+2. **ML Stylometry & Authorship Attribution** (`stylometry.py`): `scikit-learn` Character (`3–5`) + Word (`1–2`) TF-IDF `FeatureUnion`, calibrated `LogisticRegression`, centroid cosine similarity, Burrows' Delta, and Pairwise Authorship Verification.
+3. **Temporal & Circadian Timezone Engine** (`temporal.py`): 24h UTC heatmap, sleep-trough detection, circular cross-correlation against 12 global timezones (`UTC+5:30 IST`, etc.), and bot vs. human cadence scoring.
+4. **Cryptocurrency Forensics** (`crypto_forensics.py`): Base58Check, Bech32/Bech32m, and pure-Python Keccak-256 EIP-55 validation + live Mempool.space BTC lookup & Common-Input-Ownership co-spend clustering.
+5. **PGP RFC-4880, Email, Entropy & Steganography Forensics** (`artifact_forensics.py`): PGP public-key packet decoder, `.eml` hop/timezone parser, EXIF GPS/software extractor, byte-level Shannon Entropy, and RGB LSB Steganography anomaly detector.
+6. **Alias Mutation & Cross-Platform OSINT** (`alias_correlator.py`): Jaro-Winkler, Soundex, leet normalization, and live GitHub / Keybase / Gravatar checks.
+7. **Multi-Modal Attribution Fusion & NetworkX Knowledge Graph** (`attribution_graph.py`): Explainable evidence chains, SQLite + NetworkX PageRank graph, Site-vs-Site Mirror Comparer, Instant IOC Sweeper, and Markdown/JSON dossier export.
+
+## Quick Start
+Run `start_tracex.bat` and open `http://127.0.0.1:8000`.
