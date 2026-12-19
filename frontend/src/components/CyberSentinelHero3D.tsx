@@ -317,7 +317,7 @@ export const CyberSentinelHero3D: React.FC<{
                 <input
                   value={probeInput}
                   onChange={(e) => setProbeInput(e.target.value)}
-                  placeholder="Quick trace: https://domain.com, bc1q..., or alias"
+                  placeholder="Quick trace: URL, .onion, wallet, or alias"
                   className="w-full bg-transparent py-2 text-xs sm:text-sm font-mono text-[#f4f2ed] placeholder:text-white/30 focus:outline-none"
                 />
               </div>

@@ -1,17 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  Clock,
+  Coins,
   Cpu,
   Database,
   FlaskConical,
+  Globe,
   History,
+  KeyRound,
   Loader2,
   Network,
+  Radar,
+  RotateCcw,
   Shield,
   Sparkles,
   Target,
   Trash2,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -218,6 +225,100 @@ export function App() {
         ).toFixed(1)
       : '—';
 
+  // Live client-side IOC pre-scanner & engine readiness matrix
+  const liveSignals = useMemo(() => {
+    const combined = `${targetUrl}\n${rawText}\n${cryptoCsv}\n${emailHeaders}\n${pgpBlock}`;
+    const urls = combined.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+    const onions = combined.match(/[a-z2-7]{16,56}\.onion/gi) || [];
+    const wallets = combined.match(/\b(?:bc1[a-z0-9]{20,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34}|0x[a-fA-F0-9]{40}|4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}|T[A-Za-z1-9]{33})\b/g) || [];
+    const emails = combined.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+    const ips = combined.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [];
+    const tsList = timestampsCsv
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const words = rawText.trim().split(/\s+/).filter(Boolean).length;
+    const hasPgp = pgpBlock.includes('BEGIN PGP');
+    const hasEmail = emailHeaders.trim().length > 10;
+
+    const engines = [
+      {
+        id: 'web',
+        name: 'Web / TLS / RDAP',
+        weight: '0.28',
+        armed: Boolean(targetUrl.trim()),
+        detail: targetUrl.trim() ? (targetUrl.includes('.onion') ? 'Tor Onion Probe' : 'Live Clearnet') : 'Awaiting URL',
+        icon: Globe,
+      },
+      {
+        id: 'stylo',
+        name: 'ML Stylometry',
+        weight: '0.25',
+        armed: words >= 5 || Boolean(targetUrl.trim()),
+        detail: words > 0 ? `${words} words queued` : 'Min 5 words',
+        icon: Cpu,
+      },
+      {
+        id: 'crypto',
+        name: 'Crypto & Mempool',
+        weight: '0.22',
+        armed: wallets.length > 0,
+        detail: wallets.length > 0 ? `${wallets.length} wallet(s)` : 'BTC / ETH / XMR',
+        icon: Coins,
+      },
+      {
+        id: 'pgp',
+        name: 'PGP & Email Forensics',
+        weight: '0.20',
+        armed: hasPgp || hasEmail,
+        detail: hasPgp ? 'RFC-4880 Key' : hasEmail ? 'Email Hops' : 'Optional block',
+        icon: KeyRound,
+      },
+      {
+        id: 'alias',
+        name: 'Alias & OSINT',
+        weight: '0.18',
+        armed: Boolean(alias.trim()) || emails.length > 0,
+        detail: alias.trim() ? alias.trim() : emails.length > 0 ? `${emails.length} email(s)` : 'Handle lookup',
+        icon: Users,
+      },
+      {
+        id: 'temporal',
+        name: 'Circadian Timezone',
+        weight: '0.12',
+        armed: tsList.length > 0 || hasEmail,
+        detail: tsList.length > 0 ? `${tsList.length} timestamp(s)` : 'UTC pattern',
+        icon: Clock,
+      },
+    ];
+
+    const armedCount = engines.filter((e) => e.armed).length;
+    return {
+      urls: urls.length,
+      onions: onions.length,
+      wallets: wallets.length,
+      emails: emails.length,
+      ips: ips.length,
+      timestamps: tsList.length,
+      words,
+      engines,
+      armedCount,
+      readinessPct: Math.round((armedCount / 6) * 100),
+    };
+  }, [targetUrl, rawText, cryptoCsv, timestampsCsv, pgpBlock, emailHeaders, alias]);
+
+  const clearForm = () => {
+    setTitle('TraceX Attribution Case #01');
+    setTargetUrl('');
+    setRawText('');
+    setAlias('');
+    setCryptoCsv('');
+    setTimestampsCsv('');
+    setPgpBlock('');
+    setEmailHeaders('');
+  };
+
   const navItems = [
     { id: 'command', label: 'Attribution', icon: Cpu },
     { id: 'graph', label: 'Knowledge Graph', icon: Network },
@@ -356,25 +457,58 @@ export function App() {
 
         {activeTab === 'command' && (
           <>
+            {/* 6-Engine Live Readiness Telemetry Matrix */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {liveSignals.engines.map((eng) => {
+                const Icon = eng.icon;
+                return (
+                  <div
+                    key={eng.id}
+                    className={`rounded-xl px-3.5 py-2.5 border transition ${
+                      eng.armed
+                        ? 'bg-[#171a21] border-sky-400/35'
+                        : 'bg-[#141519] border-white/[0.07]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80">
+                        <Icon className={`w-3.5 h-3.5 ${eng.armed ? 'text-sky-300' : 'text-white/40'}`} />
+                        {eng.name}
+                      </span>
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          eng.armed ? 'bg-emerald-400' : 'bg-white/20'
+                        }`}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono">
+                      <span className={eng.armed ? 'text-sky-200 truncate max-w-[110px]' : 'text-white/40'}>
+                        {eng.detail}
+                      </span>
+                      <span className="text-white/35">w={eng.weight}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
             {/* Scenario Presets */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {presets.map((p, idx) => (
                 <button
                   key={p.id}
                   onClick={() => loadPreset(p)}
-                  className="text-left rounded-2xl bg-[#161618] hover:bg-[#1c1c1f] border border-white/[0.08] hover:border-white/25 p-4 transition group cursor-pointer"
+                  className="text-left rounded-2xl bg-[#15161a] hover:bg-[#1b1c22] border border-white/[0.08] hover:border-sky-400/35 p-4 transition group cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="font-mono text-[11px] text-white/50">
-                      0{idx + 1} · Scenario
+                    <span className="font-mono text-[11px] text-sky-300/80">
+                      0{idx + 1} · Scenario Vector
                     </span>
-                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-white/12 text-white/65 group-hover:bg-[#f4f2ed] group-hover:text-[#111113] group-hover:border-transparent transition inline-flex items-center gap-1">
-                      <Sparkles className="w-2.5 h-2.5" /> Load
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-white/12 text-white/70 group-hover:bg-[#f4f2ed] group-hover:text-[#111113] group-hover:border-transparent transition inline-flex items-center gap-1">
+                      <Sparkles className="w-2.5 h-2.5" /> Load Case
                     </span>
                   </div>
-                  <div className="text-sm font-medium text-[#f4f2ed]">
-                    {p.name}
-                  </div>
+                  <div className="text-sm font-medium text-[#f4f2ed]">{p.name}</div>
                   <p className="text-xs text-white/50 mt-1 line-clamp-2 leading-relaxed">
                     {p.description}
                   </p>
@@ -382,234 +516,371 @@ export function App() {
               ))}
             </div>
 
-            {/* Artifact Ingestion Form */}
-            <form onSubmit={handleRunInvestigation} className="glass-panel-glow rounded-[22px] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-white/75" />
-                  <h2 className="font-display text-base font-medium text-[#f4f2ed]">
-                    Run New Attribution
-                  </h2>
-                </div>
-                <span className="font-mono text-[11px] text-white/45">
-                  URL · HTML · Alias · Crypto · PGP · Timestamps
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Case title <span className="text-white">*</span>
-                  </label>
-                  <input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-[#101012] border border-white/12 rounded-xl px-3.5 py-2 text-sm text-[#f4f2ed] focus:outline-none focus:border-white/45 transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Target website or .onion URL
-                  </label>
-                  <input
-                    value={targetUrl}
-                    onChange={(e) => setTargetUrl(e.target.value)}
-                    placeholder="https://example.com or http://...onion"
-                    className="w-full bg-[#101012] border border-white/12 rounded-xl px-3.5 py-2 text-sm font-mono text-white/90 placeholder:text-white/25 focus:outline-none focus:border-white/45 transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Suspected handle or alias
-                  </label>
-                  <input
-                    value={alias}
-                    onChange={(e) => setAlias(e.target.value)}
-                    placeholder="e.g. kr0n0s_ops or z3r0kestrel_dev"
-                    className="w-full bg-[#101012] border border-white/12 rounded-xl px-3.5 py-2 text-sm font-mono text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-white/45 transition"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Threat actor text, ransom note, or raw HTML
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={rawText}
-                    onChange={(e) => setRawText(e.target.value)}
-                    placeholder="Paste ransom note, darknet forum message, or raw HTML source..."
-                    className="w-full bg-[#101012] border border-white/12 rounded-xl p-3 text-sm text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-white/45 transition"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-white/70 mb-1.5">
-                      Crypto wallets (BTC, ETH, XMR)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={cryptoCsv}
-                      onChange={(e) => setCryptoCsv(e.target.value)}
-                      placeholder="bc1q..., 0x..., 3J98..."
-                      className="w-full bg-[#101012] border border-white/12 rounded-xl p-3 text-xs font-mono text-white/85 placeholder:text-white/25 focus:outline-none focus:border-white/45 transition"
-                    />
+            {/* 8 / 4 Asymmetric Advanced Ingestion Workbench */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+              {/* Left 8 Columns: Structured 4-Layer Ingestion Console */}
+              <form
+                onSubmit={handleRunInvestigation}
+                className="xl:col-span-8 glass-panel-glow rounded-[22px] p-5 sm:p-6 space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center">
+                      <Radar className="w-4 h-4 text-sky-300" />
+                    </div>
+                    <div>
+                      <h2 className="font-display text-sm sm:text-base font-medium text-[#f4f2ed]">
+                        Multi-Modal Forensic Ingestion Matrix
+                      </h2>
+                      <div className="text-[11px] text-white/45">
+                        Cross-correlates network infrastructure, NLP stylometry, ledger heuristics &amp; identity leaks
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-white/70 mb-1.5">
-                      Activity timestamps (UTC)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={timestampsCsv}
-                      onChange={(e) => setTimestampsCsv(e.target.value)}
-                      placeholder="2026-12-10T08:14:00Z"
-                      className="w-full bg-[#101012] border border-white/12 rounded-xl p-3 text-xs font-mono text-white/85 placeholder:text-white/25 focus:outline-none focus:border-white/45 transition"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={clearForm}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg border border-white/10 text-white/55 hover:text-white hover:border-white/25 transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </button>
                 </div>
-              </div>
 
-              <details className="bg-[#101012]/80 border border-white/[0.08] rounded-xl p-3.5">
-                <summary className="text-xs font-medium text-white/65 cursor-pointer select-none">
-                  Advanced inputs (PGP public key block &amp; raw email headers)
-                </summary>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                  <textarea
-                    rows={3}
-                    value={pgpBlock}
-                    onChange={(e) => setPgpBlock(e.target.value)}
-                    placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----..."
-                    className="w-full bg-[#0b0b0d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-white/85 placeholder:text-white/25"
-                  />
-                  <textarea
-                    rows={3}
-                    value={emailHeaders}
-                    onChange={(e) => setEmailHeaders(e.target.value)}
-                    placeholder="From: ...&#10;Date: ...&#10;X-Originating-IP: ..."
-                    className="w-full bg-[#0b0b0d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-white/85 placeholder:text-white/25"
-                  />
-                </div>
-              </details>
-
-              {running && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
-                  {PIPELINE_STAGES.map((st, idx) => (
-                    <div
-                      key={st}
-                      className={`text-xs px-3 py-2 rounded-lg border transition ${
-                        idx === activeStage
-                          ? 'bg-white/10 border-white/40 text-white font-medium'
-                          : idx < activeStage
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                          : 'bg-white/[0.02] border-white/[0.08] text-white/35'
+                {/* Live Client-Side Pre-Scan Telemetry Counters */}
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-[#0b0c10] border border-white/[0.07] text-[11px] font-mono">
+                  <span className="text-white/40 mr-1">IOC Pre-Scan:</span>
+                  {[
+                    { k: 'URLs', v: liveSignals.urls, active: liveSignals.urls > 0 },
+                    { k: '.onion', v: liveSignals.onions, active: liveSignals.onions > 0 },
+                    { k: 'Wallets', v: liveSignals.wallets, active: liveSignals.wallets > 0 },
+                    { k: 'Emails', v: liveSignals.emails, active: liveSignals.emails > 0 },
+                    { k: 'IPv4', v: liveSignals.ips, active: liveSignals.ips > 0 },
+                    { k: 'UTC', v: liveSignals.timestamps, active: liveSignals.timestamps > 0 },
+                    { k: 'Words', v: liveSignals.words, active: liveSignals.words >= 5 },
+                  ].map((item) => (
+                    <span
+                      key={item.k}
+                      className={`px-2 py-0.5 rounded-md border ${
+                        item.active
+                          ? 'bg-sky-400/12 border-sky-400/35 text-sky-200'
+                          : 'bg-white/[0.02] border-white/[0.06] text-white/35'
                       }`}
                     >
-                      0{idx + 1} · {st}
-                    </div>
+                      {item.k}: {item.v}
+                    </span>
                   ))}
                 </div>
-              )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                <div className="flex flex-wrap gap-5 text-xs font-normal text-white/65">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useTor}
-                      onChange={(e) => setUseTor(e.target.checked)}
-                      className="accent-zinc-200"
-                    />
-                    Route via Tor SOCKS5
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={liveChain}
-                      onChange={(e) => setLiveChain(e.target.checked)}
-                      className="accent-zinc-200"
-                    />
-                    Mempool BTC lookup
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={liveOsint}
-                      onChange={(e) => setLiveOsint(e.target.checked)}
-                      className="accent-zinc-200"
-                    />
-                    GitHub / Keybase OSINT
-                  </label>
+                {/* Quadrant 1: Target & Identity */}
+                <div className="rounded-xl bg-[#0e1015] border border-white/[0.07] p-4 space-y-3">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-white/50">
+                    <span>LAYER 01 · TARGET &amp; IDENTITY IDENTIFIERS</span>
+                    <span className="text-sky-300/80">WEB · DNS · TLS · ALIAS</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-medium text-white/70 mb-1">
+                        Case title <span className="text-sky-300">*</span>
+                      </label>
+                      <input
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="w-full bg-[#14161d] border border-white/12 rounded-lg px-3 py-2 text-xs sm:text-sm text-[#f4f2ed] focus:outline-none focus:border-sky-400/60 transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-white/70 mb-1">
+                        Target URL / .onion mirror
+                      </label>
+                      <input
+                        value={targetUrl}
+                        onChange={(e) => setTargetUrl(e.target.value)}
+                        placeholder="https://example.com or .onion"
+                        className="w-full bg-[#14161d] border border-white/12 rounded-lg px-3 py-2 text-xs sm:text-sm font-mono text-sky-200 placeholder:text-white/25 focus:outline-none focus:border-sky-400/60 transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-white/70 mb-1">
+                        Suspected handle / alias
+                      </label>
+                      <input
+                        value={alias}
+                        onChange={(e) => setAlias(e.target.value)}
+                        placeholder="e.g. kr0n0s_ops"
+                        className="w-full bg-[#14161d] border border-white/12 rounded-lg px-3 py-2 text-xs sm:text-sm font-mono text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-sky-400/60 transition"
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={running}
-                  className="mono-pill-btn px-5 py-2 inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer disabled:opacity-60"
-                >
-                  {running ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Running Attribution...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Run Attribution</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
+                {/* Quadrant 2 & 3: Extortion Text + Crypto/Temporal */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                  <div className="lg:col-span-7 rounded-xl bg-[#0e1015] border border-white/[0.07] p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-white/50">
+                      <span>LAYER 02 · LINGUISTIC &amp; HTML PAYLOAD</span>
+                      <span className="text-emerald-300/80">TF-IDF · BURROWS</span>
+                    </div>
+                    <textarea
+                      rows={5}
+                      value={rawText}
+                      onChange={(e) => setRawText(e.target.value)}
+                      placeholder="Paste ransom note, threat forum post, or raw HTML source..."
+                      className="w-full bg-[#14161d] border border-white/12 rounded-lg p-3 text-xs sm:text-sm text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-sky-400/60 transition"
+                    />
+                  </div>
 
-            {/* Recent Searches Quick Strip with Individual Delete */}
-            {investigations.length > 0 && (
-              <div className="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs text-white/50 mr-1">
-                  <History className="w-3.5 h-3.5 text-white/60" />
-                  Recent:
-                </span>
-                {investigations.slice(0, 6).map((inv) => (
-                  <div
-                    key={inv.id}
-                    className={`inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full border text-xs font-mono transition ${
-                      currentResult?.id === inv.id
-                        ? 'bg-[#f4f2ed]/15 border-white/40 text-white'
-                        : 'bg-white/[0.03] border-white/10 text-white/65 hover:border-white/25'
-                    }`}
+                  <div className="lg:col-span-5 rounded-xl bg-[#0e1015] border border-white/[0.07] p-4 space-y-3">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-white/50">
+                      <span>LAYER 03 · LEDGER &amp; UTC</span>
+                      <span className="text-teal-300/80">KECCAK · MEMPOOL</span>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-white/65 mb-1">
+                        Crypto wallets (BTC, ETH, XMR, TRX)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cryptoCsv}
+                        onChange={(e) => setCryptoCsv(e.target.value)}
+                        placeholder="bc1q..., 0x..., 3J98..."
+                        className="w-full bg-[#14161d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-teal-200 placeholder:text-white/25 focus:outline-none focus:border-sky-400/60 transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-white/65 mb-1">
+                        UTC Activity timestamps
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={timestampsCsv}
+                        onChange={(e) => setTimestampsCsv(e.target.value)}
+                        placeholder="2026-12-10T08:14:00Z"
+                        className="w-full bg-[#14161d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-sky-200 placeholder:text-white/25 focus:outline-none focus:border-sky-400/60 transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quadrant 4: Cryptographic & Email Headers */}
+                <div className="rounded-xl bg-[#0e1015] border border-white/[0.07] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-white/50">
+                    <span>LAYER 04 · PGP PUBLIC KEY &amp; EMAIL ROUTING HEADERS</span>
+                    <span className="text-indigo-300/80">RFC-4880 · X-ORIGINATING-IP</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <textarea
+                      rows={3}
+                      value={pgpBlock}
+                      onChange={(e) => setPgpBlock(e.target.value)}
+                      placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----..."
+                      className="w-full bg-[#14161d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-sky-400/60"
+                    />
+                    <textarea
+                      rows={3}
+                      value={emailHeaders}
+                      onChange={(e) => setEmailHeaders(e.target.value)}
+                      placeholder="From: ...&#10;Date: ...&#10;X-Originating-IP: ..."
+                      className="w-full bg-[#14161d] border border-white/12 rounded-lg p-2.5 text-xs font-mono text-[#f4f2ed] placeholder:text-white/25 focus:outline-none focus:border-sky-400/60"
+                    />
+                  </div>
+                </div>
+
+                {running && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+                    {PIPELINE_STAGES.map((st, idx) => (
+                      <div
+                        key={st}
+                        className={`text-xs px-3 py-2 rounded-lg border transition ${
+                          idx === activeStage
+                            ? 'bg-sky-400/15 border-sky-400/45 text-sky-100 font-medium'
+                            : idx < activeStage
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            : 'bg-white/[0.02] border-white/[0.08] text-white/35'
+                        }`}
+                      >
+                        0{idx + 1} · {st}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-white/[0.07]">
+                  <div className="flex flex-wrap gap-5 text-xs font-normal text-white/65">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={useTor}
+                        onChange={(e) => setUseTor(e.target.checked)}
+                        className="accent-sky-300"
+                      />
+                      Route via Tor SOCKS5
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={liveChain}
+                        onChange={(e) => setLiveChain(e.target.checked)}
+                        className="accent-sky-300"
+                      />
+                      Mempool BTC lookup
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={liveOsint}
+                        onChange={(e) => setLiveOsint(e.target.checked)}
+                        className="accent-sky-300"
+                      />
+                      GitHub / Keybase OSINT
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={running}
+                    className="mono-pill-btn px-5 py-2.5 inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer disabled:opacity-60"
                   >
+                    {running ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Running Attribution...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-4 h-4" />
+                        <span>Execute Attribution</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+
+              {/* Right 4 Columns: Live Briefing, Coverage & Device History Sidebar */}
+              <aside className="xl:col-span-4 space-y-4">
+                {/* Coverage Telemetry Card */}
+                <div className="glass-panel rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#f4f2ed]">
+                      Fusion Vector Coverage
+                    </span>
+                    <span className="font-mono text-xs text-sky-300">
+                      {liveSignals.armedCount}/6 Armed ({liveSignals.readinessPct}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300"
+                      style={{ width: `${Math.max(8, liveSignals.readinessPct)}%` }}
+                    />
+                  </div>
+                  <div className="text-[11px] text-white/50 leading-relaxed">
+                    Populate multiple modalities (URL + ransom text + wallet or UTC logs) so the Noisy-OR attribution engine cross-verifies hard and behavioral leaks together.
+                  </div>
+                </div>
+
+                {/* Seeded Threat Actor Reference Snapshot */}
+                <div className="glass-panel rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#f4f2ed] flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 text-sky-300" />
+                      Reference Corpus Profiles ({actors.length})
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setCurrentResult(inv)}
-                      className="truncate max-w-[175px] hover:text-white cursor-pointer"
-                      title={inv.title}
+                      onClick={() => setActiveTab('corpus')}
+                      className="text-[11px] font-mono text-sky-300 hover:underline cursor-pointer"
                     >
-                      {inv.target_value}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteRecent(e, inv.id)}
-                      title={`Delete ${inv.title}`}
-                      aria-label={`Delete recent search ${inv.title}`}
-                      className="p-0.5 rounded-full hover:bg-rose-500/20 text-white/45 hover:text-rose-300 transition cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
+                      View all →
                     </button>
                   </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('corpus')}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white transition cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Manage all ({investigations.length})
-                </button>
-              </div>
-            )}
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                    {actors.slice(0, 5).map((a) => (
+                      <div
+                        key={a.id}
+                        className="rounded-xl bg-[#0e1015] border border-white/[0.07] px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono text-xs font-medium text-[#f4f2ed] truncate">
+                            {a.primary_alias}
+                          </div>
+                          <div className="text-[10px] text-white/45 truncate">
+                            {a.category} · {a.origin_region}
+                          </div>
+                        </div>
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/[0.05] text-white/65 shrink-0">
+                          {a.crypto_wallets.length}W · {a.infra_iocs.length}IOC
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Private Device Case History Feed */}
+                <div className="glass-panel rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#f4f2ed] flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-emerald-300" />
+                      Device History ({investigations.length})
+                    </span>
+                    {investigations.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('corpus')}
+                        className="inline-flex items-center gap-1 text-[11px] text-white/50 hover:text-white cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" /> Manage
+                      </button>
+                    )}
+                  </div>
+                  {investigations.length === 0 ? (
+                    <p className="text-xs text-white/40 py-2">
+                      No investigations saved on this device yet. Load a scenario or run Quick Trace above.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                      {investigations.slice(0, 8).map((inv) => (
+                        <div
+                          key={inv.id}
+                          className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition ${
+                            currentResult?.id === inv.id
+                              ? 'bg-sky-400/10 border-sky-400/40'
+                              : 'bg-[#0e1015] border-white/[0.07] hover:border-white/20'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setCurrentResult(inv)}
+                            className="text-left min-w-0 flex-1 cursor-pointer"
+                          >
+                            <div className="font-mono text-[11px] text-[#f4f2ed] truncate">
+                              {inv.target_value}
+                            </div>
+                            <div className="text-[10px] text-white/45 truncate">
+                              {inv.title}
+                            </div>
+                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-mono text-[11px] text-sky-300">
+                              {inv.attribution_score.toFixed(1)}%
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteRecent(e, inv.id)}
+                              title={`Delete ${inv.title}`}
+                              aria-label={`Delete recent search ${inv.title}`}
+                              className="p-1 rounded hover:bg-rose-500/20 text-white/40 hover:text-rose-300 transition cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </aside>
+            </div>
 
             {currentResult && <ResultsPanel investigation={currentResult} />}
           </>
@@ -646,7 +917,7 @@ export function App() {
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/45">
           <span>
-            TraceX® · Private Device Session (<span className="font-mono text-white/65">{getWorkspaceId().slice(0, 10)}</span>)
+            TraceX · Private Device Session (<span className="font-mono text-white/65">{getWorkspaceId().slice(0, 10)}</span>)
           </span>
           <span className="font-mono text-[11px]">
             {health?.engines.length ?? 7}/7 Engines · {health?.graph_stats.total_nodes ?? 0} Entities
