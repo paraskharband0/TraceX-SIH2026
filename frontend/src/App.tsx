@@ -6,6 +6,7 @@ import {
   Coins,
   Cpu,
   Database,
+  Eye,
   FlaskConical,
   Globe,
   History,
@@ -30,6 +31,7 @@ import { KnowledgeGraph } from './components/KnowledgeGraph';
 import { ResultsPanel } from './components/ResultsPanel';
 import { StageCanvas } from './components/StageCanvas';
 import { ThreeEntrySplash } from './components/ThreeEntrySplash';
+import { VisionStudio } from './components/VisionStudio';
 import type {
   GraphData,
   HealthResponse,
@@ -38,7 +40,7 @@ import type {
   ThreatActor,
 } from './types';
 
-type MainTab = 'command' | 'graph' | 'labs' | 'corpus';
+type MainTab = 'command' | 'graph' | 'vision' | 'labs' | 'corpus';
 
 const PIPELINE_STAGES = [
   'Web / TLS / RDAP / CT',
@@ -322,6 +324,7 @@ export function App() {
   const navItems = [
     { id: 'command', label: 'Attribution', icon: Cpu },
     { id: 'graph', label: 'Knowledge Graph', icon: Network },
+    { id: 'vision', label: 'Computer Vision', icon: Eye },
     { id: 'labs', label: 'Forensic Labs', icon: FlaskConical },
     { id: 'corpus', label: 'Corpus & History', icon: Database },
   ];
@@ -407,14 +410,14 @@ export function App() {
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-6 pb-14 space-y-6">
         {activeTab === 'command' && (
           <CyberSentinelHero3D
-            engineCount={health?.engines.length ?? 7}
+            engineCount={health?.engines.length ?? 8}
             nodeCount={health?.graph_stats.total_nodes ?? 0}
             edgeCount={health?.graph_stats.total_edges ?? 0}
             actorCount={health?.corpus_actors ?? 0}
             caseCount={health?.saved_investigations ?? 0}
             avgScore={avgScore}
             onQuickInvestigate={handleQuickInvestigate}
-            onOpenLabs={() => setActiveTab('labs')}
+            onOpenLabs={() => setActiveTab('vision')}
             onOpenGraph={() => setActiveTab('graph')}
             running={running}
           />
@@ -426,6 +429,8 @@ export function App() {
               <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-tight text-[#f4f2ed]">
                 {activeTab === 'graph'
                   ? 'Entity Attribution Graph'
+                  : activeTab === 'vision'
+                  ? 'Computer Vision Forensics Studio'
                   : activeTab === 'labs'
                   ? 'Independent Forensic Labs'
                   : 'Threat Actor Corpus & History'}
@@ -888,6 +893,8 @@ export function App() {
 
         {activeTab === 'graph' && <KnowledgeGraph graph={graph} onRefresh={refreshAll} />}
 
+        {activeTab === 'vision' && <VisionStudio />}
+
         {activeTab === 'labs' && <ForensicLabs />}
 
         {activeTab === 'corpus' && (
@@ -920,7 +927,7 @@ export function App() {
             TraceX · Private Device Session (<span className="font-mono text-white/65">{getWorkspaceId().slice(0, 10)}</span>)
           </span>
           <span className="font-mono text-[11px]">
-            {health?.engines.length ?? 7}/7 Engines · {health?.graph_stats.total_nodes ?? 0} Entities
+            {health?.engines.length ?? 8}/8 Engines · {health?.graph_stats.total_nodes ?? 0} Entities
           </span>
         </div>
       </footer>

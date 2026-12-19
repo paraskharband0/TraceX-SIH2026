@@ -119,7 +119,7 @@ export const ForensicLabs: React.FC = () => {
           <button
             onClick={runSiteCompare}
             disabled={cmpLoading}
-            className="md:col-span-3 py-2.5 px-4 rounded-full vermilion-btn font-mono font-bold text-xs tracking-[0.14em] uppercase inline-flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+            className="md:col-span-3 py-2.5 px-4 mono-pill-btn text-xs inline-flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
           >
             {cmpLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
             Correlate Two Sites
@@ -169,7 +169,7 @@ export const ForensicLabs: React.FC = () => {
         <button
           onClick={runIocSweep}
           disabled={iocLoading}
-          className="px-5 py-2.5 rounded-full lime-pill font-mono font-bold text-xs tracking-[0.14em] uppercase inline-flex items-center gap-2 transition cursor-pointer"
+          className="px-5 py-2.5 mono-pill-btn text-xs inline-flex items-center gap-2 transition cursor-pointer"
         >
           {iocLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanSearch className="w-4 h-4" />}
           Sweep &amp; Validate All IOCs
@@ -229,7 +229,7 @@ export const ForensicLabs: React.FC = () => {
           <button
             onClick={runPairwise}
             disabled={styloLoading}
-            className="w-full py-2.5 rounded-full vermilion-btn font-mono font-bold text-xs tracking-[0.14em] uppercase inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-2.5 mono-pill-btn text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer"
           >
             {styloLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitCompare className="w-4 h-4" />}
             Compare Authorship

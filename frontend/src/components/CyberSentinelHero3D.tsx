@@ -366,7 +366,7 @@ export const CyberSentinelHero3D: React.FC<{
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/12 text-white/75 hover:text-white hover:border-white/30 transition cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                Forensic Labs
+                Computer Vision Lab
               </button>
             </div>
           </div>
@@ -383,7 +383,7 @@ export const CyberSentinelHero3D: React.FC<{
             </div>
             <div className="font-display text-3xl font-light text-[#f4f2ed] tabular-nums">
               {modeIdx === 0
-                ? `${engineCount}/7`
+                ? `${engineCount}/${engineCount}`
                 : modeIdx === 1
                 ? avgScore === '—'
                   ? '6'

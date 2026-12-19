@@ -41,6 +41,11 @@ from .engines.attribution_graph import (
 from .engines.crypto_forensics import analyze_crypto_addresses
 from .engines.stylometry import attribute_text_to_actors, compare_two_texts
 from .engines.temporal import analyze_temporal_pattern
+from .engines.vision_forensics import (
+    analyze_image_cv,
+    compare_images_cv,
+    generate_synthetic_demo_sample,
+)
 from .engines.web_osint import (
     analyze_html_document,
     extract_iocs_from_text,
@@ -122,6 +127,7 @@ def health_check(workspace_id: str = Depends(get_workspace_id)) -> dict[str, Any
             {"id": "artifact", "name": "PGP RFC-4880, EXIF, Entropy & Stego", "status": "READY"},
             {"id": "alias", "name": "Alias Mutation & Live OSINT Correlator", "status": "READY"},
             {"id": "graph", "name": "Multi-Modal Fusion & NetworkX Graph", "status": "READY"},
+            {"id": "vision", "name": "Computer Vision Forensics (ELA / DCT pHash / FFT / Sobel)", "status": "READY"},
         ],
     }
 
@@ -495,6 +501,13 @@ async def api_file_forensics(
     if len(content) > 12 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File exceeds 12MB analysis limit")
     report = analyze_uploaded_file(file.filename or "artifact.bin", content)
+    vision_report = None
+    ext = (file.filename or "").lower().rsplit(".", 1)[-1] if "." in (file.filename or "") else ""
+    if ext in ("jpg", "jpeg", "png", "webp", "bmp", "tiff"):
+        try:
+            vision_report = analyze_image_cv(file.filename or "image.png", content)
+        except Exception:
+            vision_report = None
     actors = list_actors(workspace_id)
     text = report.get("extracted_text", "")
     stylometry = attribute_text_to_actors(text, actors) if len(text) > 30 else None
@@ -513,9 +526,76 @@ async def api_file_forensics(
     )
     return {
         "file_report": report,
+        "vision": vision_report,
         "stylometry": stylometry,
         "crypto": crypto,
         "fusion": fusion,
+    }
+
+
+@app.post("/api/engines/vision-analyze")
+async def api_vision_analyze(
+    file: UploadFile = File(...),
+) -> dict[str, Any]:
+    """Deep Computer Vision Forensics: ELA tamper heatmap, DCT pHash, Sobel HOG, 2D FFT, and LSB stego map."""
+    content = await file.read()
+    if len(content) > 12 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds 12MB analysis limit")
+    try:
+        cv_report = analyze_image_cv(file.filename or "evidence.png", content)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid or unsupported image file: {exc}") from exc
+    meta_report = analyze_uploaded_file(file.filename or "evidence.png", content)
+    return {
+        "vision": cv_report,
+        "exif": meta_report.get("exif", {}),
+        "gps_coordinates": meta_report.get("gps_coordinates"),
+        "sha256": meta_report.get("sha256"),
+        "opsec_leaks": meta_report.get("opsec_leaks", []),
+    }
+
+
+@app.post("/api/engines/vision-compare")
+async def api_vision_compare(
+    file_a: UploadFile = File(...),
+    file_b: UploadFile = File(...),
+) -> dict[str, Any]:
+    """Compare two visual artifacts for clone/manipulation links via 2D-DCT pHash, dHash, SSIM, and Sobel HOG."""
+    bytes_a = await file_a.read()
+    bytes_b = await file_b.read()
+    if len(bytes_a) > 12 * 1024 * 1024 or len(bytes_b) > 12 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Images exceed 12MB analysis limit")
+    try:
+        return compare_images_cv(
+            file_a.filename or "image_a.png",
+            bytes_a,
+            file_b.filename or "image_b.png",
+            bytes_b,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not compare images: {exc}") from exc
+
+
+@app.post("/api/engines/vision-demo/{sample_type}")
+def api_vision_demo(sample_type: str) -> dict[str, Any]:
+    """Run live CV forensics on synthesized forensic benchmark media (`tampered`, `stego`, `clone_pair`)."""
+    if sample_type not in ("tampered", "stego", "clone_pair"):
+        raise HTTPException(status_code=400, detail="sample_type must be 'tampered', 'stego', or 'clone_pair'")
+    name_a, bytes_a, bytes_b = generate_synthetic_demo_sample(sample_type)
+    if sample_type == "clone_pair" and bytes_b is not None:
+        return {
+            "mode": "compare",
+            "comparison": compare_images_cv(name_a, bytes_a, "resized_clone_capture.jpg", bytes_b),
+        }
+    cv_report = analyze_image_cv(name_a, bytes_a)
+    meta_report = analyze_uploaded_file(name_a, bytes_a)
+    return {
+        "mode": "single",
+        "vision": cv_report,
+        "exif": meta_report.get("exif", {}),
+        "gps_coordinates": meta_report.get("gps_coordinates"),
+        "sha256": meta_report.get("sha256"),
+        "opsec_leaks": meta_report.get("opsec_leaks", []),
     }
 
 

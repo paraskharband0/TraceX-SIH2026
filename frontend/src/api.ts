@@ -98,4 +98,29 @@ export const api = {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
+  visionAnalyze: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/engines/vision-analyze', {
+      method: 'POST',
+      headers: { 'X-TraceX-Workspace': getWorkspaceId() },
+      body: fd,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+  visionCompare: async (fileA: File, fileB: File) => {
+    const fd = new FormData();
+    fd.append('file_a', fileA);
+    fd.append('file_b', fileB);
+    const res = await fetch('/api/engines/vision-compare', {
+      method: 'POST',
+      headers: { 'X-TraceX-Workspace': getWorkspaceId() },
+      body: fd,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+  visionDemo: (sampleType: 'tampered' | 'stego' | 'clone_pair') =>
+    request<any>(`/api/engines/vision-demo/${sampleType}`, { method: 'POST' }),
 };

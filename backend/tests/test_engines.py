@@ -182,7 +182,7 @@ def test_fastapi_end_to_end_pipeline():
     with TestClient(app) as client:
         h = client.get("/api/health")
         assert h.status_code == 200
-        assert len(h.json()["engines"]) == 7
+        assert len(h.json()["engines"]) == 8
 
         resp = client.post(
             "/api/investigate",
@@ -266,3 +266,51 @@ def test_per_device_workspace_isolation():
 
         # Cleanup Device A test case
         assert client.delete(f"/api/investigations/{inv_a_id}", headers=dev_a).status_code == 200
+
+
+def test_computer_vision_forensics_engine():
+    from app.engines.vision_forensics import (
+        analyze_image_cv,
+        compare_images_cv,
+        generate_synthetic_demo_sample,
+    )
+
+    name_t, bytes_t, _ = generate_synthetic_demo_sample("tampered")
+    res = analyze_image_cv(name_t, bytes_t)
+    assert res["analyzed"] is True
+    assert len(res["perceptual_hashes"]["phash"]) == 16
+    assert len(res["sobel_hog"]["hog_12bin"]) == 12
+    assert res["ela"]["heatmap_png"].startswith("data:image/png;base64,")
+    assert res["sobel_hog"]["edge_map_png"].startswith("data:image/png;base64,")
+    assert res["fft_noise"]["fft_spectrum_png"].startswith("data:image/png;base64,")
+    assert res["ela"]["tamper_probability"] > 15.0
+
+    name_c, bytes_a, bytes_b = generate_synthetic_demo_sample("clone_pair")
+    assert bytes_b is not None
+    cmp_res = compare_images_cv(name_c, bytes_a, "variant.jpg", bytes_b)
+    assert cmp_res["composite_similarity"] >= 65.0
+    assert cmp_res["metrics"]["phash_similarity"] >= 75.0
+    assert cmp_res["structural_diff_png"].startswith("data:image/png;base64,")
+
+    with TestClient(app) as client:
+        r_demo = client.post("/api/engines/vision-demo/tampered")
+        assert r_demo.status_code == 200
+        assert r_demo.json()["mode"] == "single"
+        assert r_demo.json()["vision"]["ela"]["tamper_probability"] > 0
+
+        r_up = client.post(
+            "/api/engines/vision-analyze",
+            files={"file": ("probe.jpg", bytes_t, "image/jpeg")},
+        )
+        assert r_up.status_code == 200
+        assert r_up.json()["vision"]["dimensions"] == "420x260"
+
+        r_cmp = client.post(
+            "/api/engines/vision-compare",
+            files={
+                "file_a": ("a.jpg", bytes_a, "image/jpeg"),
+                "file_b": ("b.jpg", bytes_b, "image/jpeg"),
+            },
+        )
+        assert r_cmp.status_code == 200
+        assert r_cmp.json()["composite_similarity"] >= 65.0
