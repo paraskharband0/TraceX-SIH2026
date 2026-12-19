@@ -21,6 +21,7 @@ import { ForensicLabs } from './components/ForensicLabs';
 import { KnowledgeGraph } from './components/KnowledgeGraph';
 import { ResultsPanel } from './components/ResultsPanel';
 import { StageCanvas } from './components/StageCanvas';
+import { ThreeEntrySplash } from './components/ThreeEntrySplash';
 import type {
   GraphData,
   HealthResponse,
@@ -48,6 +49,7 @@ export function App() {
   const [investigations, setInvestigations] = useState<InvestigationRecord[]>([]);
   const [graph, setGraph] = useState<GraphData | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
+  const [showSplash, setShowSplash] = useState(true);
 
   // Investigation Form State
   const [title, setTitle] = useState('TraceX Attribution Case #01');
@@ -188,6 +190,9 @@ export function App() {
 
   return (
     <div className="min-h-screen relative flex flex-col">
+      {/* 3D Extruded X Entry Curtain (Techkriti-inspired) */}
+      {showSplash && <ThreeEntrySplash onDone={() => setShowSplash(false)} />}
+
       {/* 3D Projected Wireframe & Ember Canvas Stage */}
       <StageCanvas />
 
@@ -269,8 +274,16 @@ export function App() {
             })}
           </nav>
 
-          {/* Right: Neon Lime Status Pill + Tor Indicator */}
-          <div className="flex items-center gap-2.5 order-2 lg:order-3">
+          {/* Right: Replay 3D Intro + Tor + Neon Lime Status Pill */}
+          <div className="flex items-center gap-2 order-2 lg:order-3">
+            <button
+              type="button"
+              onClick={() => setShowSplash(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.16em] px-2.5 py-1.5 rounded-full border border-[#ffb347]/35 text-[#ffb347] bg-[#ffb347]/10 hover:bg-[#ffb347]/20 transition cursor-pointer"
+              title="Replay 3D Intro"
+            >
+              3D INTRO
+            </button>
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] px-3 py-1.5 rounded-full border ${
                 health?.tor_socks5_active

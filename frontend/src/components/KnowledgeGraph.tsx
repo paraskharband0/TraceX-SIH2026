@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Box,
   Compass,
   Download,
   GitBranch,
@@ -14,6 +15,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { GraphData, GraphEdge, GraphNode } from '../types';
+import { KnowledgeGraph3D } from './KnowledgeGraph3D';
 
 const NODE_META: Record<string, { color: string; short: string }> = {
   ThreatActor: { color: '#f43f5e', short: 'TA' },
@@ -28,7 +30,7 @@ const NODE_META: Record<string, { color: string; short: string }> = {
   IPAddress: { color: '#2dd4bf', short: 'IP' },
 };
 
-type LayoutMode = 'force' | 'radial' | 'lanes';
+type LayoutMode = 'force' | 'radial' | 'lanes' | '3d';
 
 interface PositionedNode extends GraphNode {
   x: number;
@@ -339,6 +341,7 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
                   { id: 'force', label: 'Force', icon: Sparkles },
                   { id: 'radial', label: 'Radial', icon: Compass },
                   { id: 'lanes', label: 'Lanes', icon: Layers },
+                  { id: '3d', label: '3D WebGL', icon: Box },
                 ] as const
               ).map((m) => {
                 const Icon = m.icon;
@@ -465,22 +468,37 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
           </div>
         )}
 
-        {/* SVG Graph Viewport */}
+        {/* SVG or WebGL 3D Graph Viewport */}
         <div
           className="relative rounded-xl border border-slate-800/90 bg-[#03060c] cyber-grid-bg overflow-hidden cursor-grab active:cursor-grabbing"
           style={{ height: 560 }}
-          onMouseDown={(e) => setDragging({ x: e.clientX - pan.x, y: e.clientY - pan.y })}
+          onMouseDown={(e) => {
+            if (layoutMode !== '3d') setDragging({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+          }}
           onMouseMove={(e) => {
-            if (dragging) setPan({ x: e.clientX - dragging.x, y: e.clientY - dragging.y });
+            if (layoutMode !== '3d' && dragging) {
+              setPan({ x: e.clientX - dragging.x, y: e.clientY - dragging.y });
+            }
           }}
           onMouseUp={() => setDragging(null)}
           onMouseLeave={() => setDragging(null)}
         >
-          <svg
-            id="tracex-knowledge-svg"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            className="w-full h-full select-none"
-          >
+          {layoutMode === '3d' ? (
+            <KnowledgeGraph3D
+              nodes={visibleNodes}
+              edges={visibleEdges}
+              selectedId={selected?.id}
+              onSelectNode={(node) => {
+                const found = posMap.get(node.id);
+                setSelected(found || { ...node, x: WIDTH / 2, y: HEIGHT / 2 });
+              }}
+            />
+          ) : (
+            <svg
+              id="tracex-knowledge-svg"
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              className="w-full h-full select-none"
+            >
             <defs>
               <filter id="glow-soft" x="-40%" y="-40%" width="180%" height="180%">
                 <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -695,11 +713,13 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
               })}
             </g>
           </svg>
+          )}
 
-          {/* Bottom-left Legend Hint */}
-          <div className="absolute bottom-2.5 left-3 text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800/80 pointer-events-none">
-            Drag to pan · Click node to inspect · Switch Force / Radial / Lanes above
-          </div>
+          {layoutMode !== '3d' && (
+            <div className="absolute bottom-2.5 left-3 text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800/80 pointer-events-none">
+              Drag to pan · Click node to inspect · Switch Force / Radial / Lanes / 3D WebGL above
+            </div>
+          )}
         </div>
       </div>
 
