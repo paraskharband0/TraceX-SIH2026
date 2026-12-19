@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=frontend-builder /build/frontend/dist /app/frontend/dist
 
-RUN mkdir -p /app/backend/data
-EXPOSE 8000
+RUN mkdir -p /app/backend/data && chmod 777 /app/backend/data
+EXPOSE 7860
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
