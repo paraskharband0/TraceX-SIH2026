@@ -18,8 +18,8 @@ import {
 import { api, getWorkspaceId } from './api';
 import { CorpusManager } from './components/CorpusManager';
 import { ForensicLabs } from './components/ForensicLabs';
+import { CyberSentinelHero3D } from './components/CyberSentinelHero3D';
 import { KnowledgeGraph } from './components/KnowledgeGraph';
-import { RadialArrayHero3D } from './components/RadialArrayHero3D';
 import { ResultsPanel } from './components/ResultsPanel';
 import { StageCanvas } from './components/StageCanvas';
 import { ThreeEntrySplash } from './components/ThreeEntrySplash';
@@ -163,6 +163,42 @@ export function App() {
     }
   };
 
+  const handleQuickInvestigate = async (rawInput: string) => {
+    setError(null);
+    setRunning(true);
+    const trimmed = rawInput.trim();
+    const isUrl = /^https?:\/\//i.test(trimmed) || /\.[a-z]{2,}(\/|$)/i.test(trimmed);
+    const isCrypto = /^(bc1[a-z0-9]{20,}|[13][a-km-zA-HJ-NP-Z1-9]{25,34}|0x[a-fA-F0-9]{40}|4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}|T[A-Za-z1-9]{33})$/i.test(trimmed);
+    const normalizedUrl = isUrl && !/^https?:\/\//i.test(trimmed) ? `https://${trimmed}` : null;
+
+    setTitle(`Quick Trace: ${trimmed.slice(0, 42)}`);
+    setTargetUrl(isUrl ? (normalizedUrl || trimmed) : '');
+    setCryptoCsv(isCrypto ? trimmed : '');
+    setAlias(!isUrl && !isCrypto ? trimmed : '');
+
+    try {
+      const res = await api.investigate({
+        title: `Quick Trace: ${trimmed.slice(0, 42)}`,
+        target_url: isUrl ? (normalizedUrl || trimmed) : null,
+        raw_html_or_text: null,
+        alias: !isUrl && !isCrypto ? trimmed : null,
+        crypto_addresses: isCrypto ? [trimmed] : [],
+        timestamps: [],
+        pgp_key_or_block: null,
+        email_headers_or_raw: null,
+        use_tor_proxy: trimmed.includes('.onion') || useTor,
+        live_blockchain_lookup: liveChain,
+        live_osint_lookup: liveOsint,
+      });
+      setCurrentResult(res);
+      await refreshAll();
+    } catch (err: any) {
+      setError(err.message || 'Quick trace failed');
+    } finally {
+      setRunning(false);
+    }
+  };
+
   const handleDeleteRecent = async (e: React.MouseEvent, invId: string) => {
     e.stopPropagation();
     try {
@@ -209,12 +245,12 @@ export function App() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-base font-medium tracking-tight text-[#f4f2ed]">
-                TraceX<sup className="text-[10px] text-white/50 ml-0.5">®</sup>
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-base font-semibold tracking-tight text-[#f4f2ed]">
+                TraceX
               </span>
-              <span className="hidden sm:inline text-xs text-white/45">
-                SIH 2026 · SIH26151
+              <span className="hidden sm:inline text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-white/60">
+                SIH 2026
               </span>
             </div>
           </div>
@@ -269,11 +305,17 @@ export function App() {
       {/* Main Content Container */}
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-6 pb-14 space-y-6">
         {activeTab === 'command' && (
-          <RadialArrayHero3D
+          <CyberSentinelHero3D
             engineCount={health?.engines.length ?? 7}
             nodeCount={health?.graph_stats.total_nodes ?? 0}
+            edgeCount={health?.graph_stats.total_edges ?? 0}
             actorCount={health?.corpus_actors ?? 0}
+            caseCount={health?.saved_investigations ?? 0}
             avgScore={avgScore}
+            onQuickInvestigate={handleQuickInvestigate}
+            onOpenLabs={() => setActiveTab('labs')}
+            onOpenGraph={() => setActiveTab('graph')}
+            running={running}
           />
         )}
 

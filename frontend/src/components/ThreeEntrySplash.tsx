@@ -243,18 +243,12 @@ export const ThreeEntrySplash: React.FC<{ onDone: () => void }> = ({ onDone }) =
         exiting ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
-      {/* Subtle 4-corner + marks */}
-      <span className="pointer-events-none fixed top-5 left-6 text-white/25 font-mono text-xs">+</span>
-      <span className="pointer-events-none fixed top-5 right-6 text-white/25 font-mono text-xs">+</span>
-      <span className="pointer-events-none fixed bottom-5 left-6 text-white/25 font-mono text-xs">+</span>
-      <span className="pointer-events-none fixed bottom-5 right-6 text-white/25 font-mono text-xs">+</span>
-
-      {/* Subtle architectural monochrome aura */}
+      {/* Soft glacier/platinum radial highlight */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.07) 0%, rgba(16, 16, 18, 0.96) 66%)',
+            'radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.08) 0%, rgba(255, 255, 255, 0.04) 26%, rgba(16, 16, 18, 0.97) 68%)',
         }}
       />
 
