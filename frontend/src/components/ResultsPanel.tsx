@@ -20,18 +20,18 @@ import type { InvestigationRecord } from '../types';
 import { getWorkspaceId } from '../api';
 
 const TIER_STYLES: Record<string, string> = {
-  'CRITICAL ATTRIBUTION': 'bg-[#d46b2c]/15 text-[#f2a679] border-[#d46b2c]/40',
-  HIGH: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-  MEDIUM: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
-  LOW: 'bg-white/[0.04] text-slate-300 border-white/15',
+  'CRITICAL ATTRIBUTION': 'bg-white/15 text-white border-white/40',
+  HIGH: 'bg-sky-500/15 text-sky-300 border-sky-400/35',
+  MEDIUM: 'bg-zinc-500/15 text-zinc-200 border-zinc-400/35',
+  LOW: 'bg-white/[0.04] text-white/60 border-white/15',
 };
 
 const GRADE_COLORS: Record<string, string> = {
   'A+': 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
   A: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
   B: 'text-sky-300 border-sky-500/35 bg-sky-500/10',
-  C: 'text-amber-300 border-amber-500/35 bg-amber-500/10',
-  D: 'text-orange-300 border-orange-500/40 bg-orange-500/10',
+  C: 'text-zinc-200 border-zinc-400/35 bg-zinc-500/10',
+  D: 'text-rose-200 border-rose-400/35 bg-rose-500/10',
   F: 'text-rose-300 border-rose-500/40 bg-rose-500/10',
 };
 
@@ -88,13 +88,13 @@ const ModalityRadarChart: React.FC<{ scores: Record<string, number> }> = ({ scor
       })}
       <polygon
         points={polyPoints}
-        fill="rgba(212, 107, 44, 0.22)"
-        stroke="#e07a3f"
-        strokeWidth="2"
+        fill="rgba(244, 242, 237, 0.14)"
+        stroke="#f4f2ed"
+        strokeWidth="1.75"
       />
       {axes.map((a, i) => {
         const [px, py] = pointAt(i, scores[a.key] || 0);
-        return <circle key={a.key} cx={px} cy={py} r="3.2" fill="#34d399" />;
+        return <circle key={a.key} cx={px} cy={py} r="3" fill="#ffffff" />;
       })}
     </svg>
   );
@@ -145,7 +145,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                   cy="55"
                   r={gaugeRadius}
                   fill="none"
-                  stroke={score >= 75 ? '#e07a3f' : score >= 50 ? '#f59e0b' : '#60a5fa'}
+                  stroke={score >= 75 ? '#f4f2ed' : score >= 50 ? '#94a3b8' : '#64748b'}
                   strokeWidth="9"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
@@ -176,8 +176,8 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                 </span>
               </h2>
               {top && (
-                <p className="text-xs text-slate-300">
-                  {top.category} · <span className="text-amber-300">{top.origin_region}</span>
+                <p className="text-xs text-white/60">
+                  {top.category} · <span className="text-white/85">{top.origin_region}</span>
                 </p>
               )}
               <p className="text-xs text-slate-400">
@@ -228,7 +228,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                   </div>
                   <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#d46b2c] via-amber-400 to-emerald-400 transition-all"
+                      className="h-full rounded-full bg-gradient-to-r from-zinc-400 to-[#f4f2ed] transition-all"
                       style={{ width: `${Math.min(100, val)}%` }}
                     />
                   </div>
@@ -255,10 +255,10 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
             <button
               key={t.id}
               onClick={() => setTab(t.id as any)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition border cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition border cursor-pointer ${
                 active
-                  ? 'bg-[#e07a3f]/15 text-[#f2a679] border-[#e07a3f]/45'
-                  : 'bg-[#13161d] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:border-white/15'
+                  ? 'bg-[#f4f2ed] text-[#111113] border-transparent'
+                  : 'bg-[#161618] text-white/60 border-white/[0.08] hover:text-white hover:border-white/20'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -354,7 +354,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                 </div>
                 <div className="glass-panel rounded-xl p-3.5">
                   <div className="text-[11px] text-slate-400">OPSEC Exposure</div>
-                  <div className="text-sm font-mono text-amber-300 mt-1">
+                  <div className="text-sm font-mono text-zinc-200 mt-1">
                     {web.opsec_exposure_score ?? 0} / 100
                   </div>
                 </div>
@@ -440,14 +440,14 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
 
                 {/* OPSEC Findings */}
                 <div className="glass-panel rounded-2xl p-4 space-y-2.5">
-                  <h4 className="text-xs font-semibold text-amber-300 flex items-center gap-2">
+                  <h4 className="text-xs font-semibold text-zinc-200 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4" /> OPSEC Leak Findings ({web.opsec_findings?.length || 0})
                   </h4>
                   {web.opsec_findings?.length ? (
                     <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                       {web.opsec_findings.map((f: any, i: number) => (
                         <div key={i} className="text-xs bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
-                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 mr-2">
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-300/15 text-zinc-200 mr-2">
                             {f.severity}
                           </span>
                           <span className="font-semibold text-slate-100">{f.category}:</span>{' '}
@@ -511,7 +511,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                         <div><span className="text-slate-400">Domain:</span> <span className="font-mono">{web.rdap.domain}</span></div>
                         <div><span className="text-slate-400">Registrar:</span> {web.rdap.registrar || 'Redacted'}</div>
                         <div><span className="text-slate-400">Created:</span> <span className="font-mono">{web.rdap.registered_at?.slice(0, 10) || 'N/A'}</span></div>
-                        <div><span className="text-slate-400">Abuse Email:</span> <span className="font-mono text-amber-200">{web.rdap.abuse_email || 'N/A'}</span></div>
+                        <div><span className="text-slate-400">Abuse Email:</span> <span className="font-mono text-zinc-100">{web.rdap.abuse_email || 'N/A'}</span></div>
                       </>
                     ) : (
                       <div className="text-slate-400">RDAP domain lookup unavailable or offline.</div>
@@ -532,7 +532,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                       {Object.entries(web.dns.records || {}).map(([rtype, vals]: [string, any]) =>
                         vals?.length > 0 ? (
                           <div key={rtype}>
-                            <span className="text-amber-300 font-bold">{rtype}:</span>{' '}
+                            <span className="text-zinc-200 font-bold">{rtype}:</span>{' '}
                             <span className="text-slate-300">{vals.slice(0, 4).join(', ')}</span>
                           </div>
                         ) : null
@@ -552,7 +552,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                       Certificate Transparency (crt.sh) Discovered Subdomains ({web.ct_logs.total_unique_subdomains})
                     </h4>
                     {web.ct_logs.high_interest_subdomains?.length > 0 && (
-                      <span className="text-[11px] font-mono text-amber-300">
+                      <span className="text-[11px] font-mono text-zinc-200">
                         {web.ct_logs.high_interest_subdomains.length} high-interest endpoints
                       </span>
                     )}
@@ -565,7 +565,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                           key={sub}
                           className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
                             isHot
-                              ? 'bg-amber-500/15 border-amber-500/35 text-amber-200'
+                              ? 'bg-zinc-300/15 border-zinc-300/35 text-zinc-100'
                               : 'bg-slate-900 border-slate-800 text-slate-300'
                           }`}
                         >
@@ -608,7 +608,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                 ))}
               </div>
               {results.stylometry.query_profile.dialect_hints?.length > 0 && (
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+                <div className="bg-zinc-300/10 border border-zinc-300/30 rounded-xl p-3 text-xs text-zinc-100">
                   <strong>Dialect &amp; Orthography Clues:</strong>{' '}
                   {results.stylometry.query_profile.dialect_hints.join(' · ')}
                 </div>
@@ -712,7 +712,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
             results.crypto.addresses.map((c: any) => (
               <div key={c.address} className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-mono text-xs sm:text-sm text-amber-300 break-all">{c.address}</div>
+                  <div className="font-mono text-xs sm:text-sm text-zinc-200 break-all">{c.address}</div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-200">{c.chain}</span>
                     {c.checksum_valid ? (
@@ -735,7 +735,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
                 {c.cospend_linked_addresses?.length > 0 && (
                   <div className="text-xs text-slate-300">
                     <strong>Co-Spend Linked Cluster Addresses:</strong>{' '}
-                    <span className="font-mono text-amber-200">{c.cospend_linked_addresses.join(', ')}</span>
+                    <span className="font-mono text-zinc-100">{c.cospend_linked_addresses.join(', ')}</span>
                   </div>
                 )}
                 {c.corpus_matches?.length > 0 && (
@@ -770,7 +770,7 @@ export const ResultsPanel: React.FC<{ investigation: InvestigationRecord }> = ({
 
             {results.email?.analyzed && (
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1.5">
-                <div className="font-semibold text-amber-300">Email Header Leaks</div>
+                <div className="font-semibold text-zinc-200">Email Header Leaks</div>
                 <div><span className="text-slate-400">Timezone Leak:</span> <span className="font-mono">{results.email.timezone_offset_leak || 'None'}</span></div>
                 <div><span className="text-slate-400">X-Originating-IP:</span> <span className="font-mono">{results.email.x_originating_ip || 'None'}</span></div>
                 <div><span className="text-slate-400">Mailer:</span> {results.email.mailer || 'None'}</div>

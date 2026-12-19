@@ -126,7 +126,7 @@ export const KnowledgeGraph3D: React.FC<{
       controls.autoRotateSpeed = 0.55;
 
       scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-      const pLight = new THREE.PointLight(0xffb347, 18, 60);
+      const pLight = new THREE.PointLight(0xf4f2ed, 16, 60);
       pLight.position.set(10, 12, 12);
       scene.add(pLight);
 
@@ -148,7 +148,7 @@ export const KnowledgeGraph3D: React.FC<{
         const t = nodeMap.get(e.target);
         if (!s || !t) continue;
         const isSel = selectedId && (e.source === selectedId || e.target === selectedId);
-        const col = new THREE.Color(isSel ? 0xe07a3f : 0x475569);
+        const col = new THREE.Color(isSel ? 0xf4f2ed : 0x52525b);
         lineVerts.push(s.x, s.y, s.z, t.x, t.y, t.z);
         lineCols.push(col.r, col.g, col.b, col.r, col.g, col.b);
       }
@@ -265,10 +265,10 @@ export const KnowledgeGraph3D: React.FC<{
     <div className="relative w-full h-full">
       <div ref={mountRef} className="w-full h-full" />
       {hovered && (
-        <div className="absolute top-3 left-3 bg-[#0c0e13]/95 border border-white/15 rounded-xl px-3 py-2 text-xs pointer-events-none shadow-lg">
-          <div className="text-[11px] font-medium text-[#e07a3f]">{hovered.node_type}</div>
-          <div className="font-mono font-semibold text-slate-100">{hovered.label}</div>
-          <div className="text-[11px] text-slate-400">
+        <div className="absolute top-3 left-3 bg-[#101012]/95 border border-white/15 rounded-xl px-3 py-2 text-xs pointer-events-none shadow-lg">
+          <div className="text-[11px] font-medium text-white/65">{hovered.node_type}</div>
+          <div className="font-mono font-semibold text-[#f4f2ed]">{hovered.label}</div>
+          <div className="text-[11px] text-white/50">
             Centrality: {hovered.centrality}% · Links: {hovered.degree} (Click to inspect)
           </div>
         </div>

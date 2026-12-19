@@ -2,59 +2,66 @@
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #0c0e13;
-    color: #eceff4;
+    font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #101012;
+    color: #f4f2ed;
     min-height: 100vh;
     overflow-x: hidden;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.012em;
   }
 
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #0c0e13;
+    background: #101012;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 4px;
+    background: rgba(244, 242, 237, 0.16);
+    border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(224, 122, 63, 0.45);
+    background: rgba(244, 242, 237, 0.34);
   }
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
-  letter-spacing: -0.02em;
+  font-family: 'DM Sans', 'Inter', -apple-system, sans-serif;
+  letter-spacing: -0.03em;
 }
 
 .font-mono {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Grounded dark workbench cards with crisp borders */
+/* Monochrome architectural stone & brushed titanium surfaces */
 .glass-panel {
-  background: rgba(19, 22, 29, 0.92);
+  background: rgba(22, 22, 25, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .glass-panel-glow {
-  background: rgba(21, 24, 32, 0.96);
-  border: 1px solid rgba(224, 122, 63, 0.24);
+  background: rgba(20, 20, 23, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
-    0 12px 30px -18px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 24px 54px -26px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.copper-btn {
-  background: #d46b2c;
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+/* High-contrast monochrome alabaster pill CTA (zero yellow) */
+.mono-pill-btn {
+  background: #f4f2ed;
+  color: #111113;
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
-.copper-btn:hover {
-  background: #e07638;
+.mono-pill-btn:hover {
+  background: #ffffff;
+  box-shadow: 0 8px 24px -8px rgba(255, 255, 255, 0.35);
+}
+.mono-pill-btn:active {
+  transform: scale(0.985);
 }

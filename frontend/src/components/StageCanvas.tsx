@@ -22,89 +22,67 @@ export const StageCanvas: React.FC = () => {
       const h = window.innerHeight;
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x0c0e13, 0.075);
+      scene.fog = new THREE.FogExp2(0x101012, 0.085);
 
       const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 100);
       camera.position.set(0, 1.2, 10.5);
 
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       container.appendChild(renderer.domElement);
 
-      // Subtle architectural horizon grid
-      const grid = new THREE.GridHelper(34, 28, 0x334155, 0x161b26);
-      grid.position.y = -3.1;
+      // Quiet monochrome ambient depth dots only (keeps focus cleanly on hero sculpture & cards)
+      const grid = new THREE.GridHelper(32, 24, 0x27272a, 0x18181b);
+      grid.position.y = -3.4;
       (grid.material as THREE.Material).transparent = true;
-      (grid.material as THREE.Material).opacity = 0.16;
+      (grid.material as THREE.Material).opacity = 0.12;
       scene.add(grid);
 
-      // Quiet ambient globe on the right margin
       const globeGroup = new THREE.Group();
-      globeGroup.position.set(4.5, 0.8, -2.5);
+      globeGroup.position.set(4.8, 0.8, -3.5);
       scene.add(globeGroup);
 
-      const geoShell = new THREE.IcosahedronGeometry(2.3, 2);
+      const geoShell = new THREE.IcosahedronGeometry(2.1, 2);
       const wireGlobe = new THREE.Mesh(
         geoShell,
         new THREE.MeshBasicMaterial({
-          color: 0x64748b,
+          color: 0x52525b,
           wireframe: true,
           transparent: true,
-          opacity: 0.09,
+          opacity: 0.06,
         })
       );
       globeGroup.add(wireGlobe);
 
       const innerCore = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.15, 1),
+        new THREE.IcosahedronGeometry(1.0, 1),
         new THREE.MeshBasicMaterial({
-          color: 0xd46b2c,
+          color: 0xa1a1aa,
           wireframe: true,
           transparent: true,
-          opacity: 0.12,
+          opacity: 0.05,
         })
       );
       globeGroup.add(innerCore);
 
       const orbit1 = new THREE.Mesh(
-        new THREE.TorusGeometry(3.0, 0.012, 10, 96),
-        new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.14 })
+        new THREE.TorusGeometry(2.8, 0.01, 10, 96),
+        new THREE.MeshBasicMaterial({ color: 0x52525b, transparent: true, opacity: 0.08 })
       );
       orbit1.rotation.x = Math.PI / 2.6;
       globeGroup.add(orbit1);
 
       const orbit2 = new THREE.Mesh(
-        new THREE.TorusGeometry(3.4, 0.01, 10, 96),
-        new THREE.MeshBasicMaterial({ color: 0xe07a3f, transparent: true, opacity: 0.1 })
+        new THREE.TorusGeometry(3.2, 0.008, 10, 96),
+        new THREE.MeshBasicMaterial({ color: 0x71717a, transparent: true, opacity: 0.06 })
       );
       orbit2.rotation.y = Math.PI / 3;
       globeGroup.add(orbit2);
 
-      // Subtle floating wireframes
       const floaters: THREE.Mesh[] = [];
-      const floaterSpecs: Array<[number, number, number, number, number]> = [
-        [-5.5, 2.2, -4.0, 0.5, 0x475569],
-        [-3.9, -1.5, -3.2, 0.34, 0xd46b2c],
-        [5.9, -1.6, -3.8, 0.38, 0x64748b],
-      ];
-      for (const [fx, fy, fz, fs, fcol] of floaterSpecs) {
-        const m = new THREE.Mesh(
-          new THREE.OctahedronGeometry(fs, 0),
-          new THREE.MeshBasicMaterial({
-            color: fcol,
-            wireframe: true,
-            transparent: true,
-            opacity: 0.14,
-          })
-        );
-        m.position.set(fx, fy, fz);
-        scene.add(m);
-        floaters.push(m);
-      }
 
-      // Soft ambient dust particles
-      const pCount = 140;
+      const pCount = 90;
       const pArr = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
         pArr[i * 3] = (Math.random() - 0.5) * 22;
@@ -116,10 +94,10 @@ export const StageCanvas: React.FC = () => {
       const particles = new THREE.Points(
         pGeo,
         new THREE.PointsMaterial({
-          color: 0x94a3b8,
-          size: 0.035,
+          color: 0xa1a1aa,
+          size: 0.03,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.18,
         })
       );
       scene.add(particles);

@@ -154,7 +154,7 @@ export const ForensicLabs: React.FC = () => {
       {/* Lab 2: Instant IOC Sweeper & Crypto Validator */}
       <div className="glass-panel rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <ScanSearch className="w-5 h-5 text-amber-400" />
+          <ScanSearch className="w-5 h-5 text-zinc-300" />
           <h3 className="text-base font-semibold text-slate-100">
             Instant IOC Sweeper &amp; Cryptographic Checksum Validator
           </h3>
@@ -164,7 +164,7 @@ export const ForensicLabs: React.FC = () => {
           value={iocText}
           onChange={(e) => setIocText(e.target.value)}
           placeholder="Paste raw threat log, ransom note, forum dump, or config..."
-          className="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400"
+          className="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-zinc-300"
         />
         <button
           onClick={runIocSweep}
@@ -178,7 +178,7 @@ export const ForensicLabs: React.FC = () => {
         {iocRes && !iocRes.error && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
             <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-              <div className="font-semibold text-amber-300">
+              <div className="font-semibold text-zinc-200">
                 Extracted Indicators ({iocRes.total_indicators})
               </div>
               {Object.entries(iocRes.iocs || {}).map(([k, v]: [string, any]) =>
@@ -194,7 +194,7 @@ export const ForensicLabs: React.FC = () => {
               <div className="font-semibold text-emerald-300">Crypto Checksum Verification</div>
               {(iocRes.validated_crypto || []).map((c: any) => (
                 <div key={c.address} className="flex items-center justify-between gap-2 bg-slate-900 rounded-lg p-2">
-                  <span className="font-mono text-[11px] text-amber-200 truncate">{c.address}</span>
+                  <span className="font-mono text-[11px] text-zinc-100 truncate">{c.address}</span>
                   <span className={`text-[10px] font-mono shrink-0 ${c.checksum_valid ? 'text-emerald-300' : 'text-rose-300'}`}>
                     {c.chain} · {c.checksum_valid ? 'VALID' : 'INVALID'}
                   </span>
@@ -284,7 +284,7 @@ export const ForensicLabs: React.FC = () => {
               </div>
               <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500"
+                  className="h-full bg-gradient-to-r from-emerald-400 via-zinc-300 to-rose-500"
                   style={{ width: `${(fileRes.file_report.shannon_entropy / 8) * 100}%` }}
                 />
               </div>
@@ -303,7 +303,7 @@ export const ForensicLabs: React.FC = () => {
               {fileRes.file_report.opsec_leaks?.length > 0 && (
                 <div className="space-y-1">
                   {fileRes.file_report.opsec_leaks.map((l: string, idx: number) => (
-                    <div key={idx} className="text-[11px] text-amber-300 flex items-center gap-1.5">
+                    <div key={idx} className="text-[11px] text-zinc-200 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> {l}
                     </div>
                   ))}

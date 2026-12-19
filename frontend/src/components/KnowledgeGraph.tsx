@@ -447,9 +447,9 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
 
         {/* Path Finder Banner */}
         {(pathStartId || activePath) && (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-amber-200 font-mono">
-              <GitBranch className="w-4 h-4 text-amber-400" />
+          <div className="bg-zinc-300/10 border border-zinc-300/30 rounded-xl px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-zinc-100 font-mono">
+              <GitBranch className="w-4 h-4 text-zinc-300" />
               {activePath
                 ? `Shortest Attribution Path Found (${activePath.edgeIds.size} hops)`
                 : pathEndId
@@ -461,7 +461,7 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
                 setPathStartId(null);
                 setPathEndId(null);
               }}
-              className="text-[11px] text-amber-300 hover:underline"
+              className="text-[11px] text-zinc-200 hover:underline"
             >
               Clear Path
             </button>
@@ -768,7 +768,7 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
                 </div>
                 <div className="bg-slate-900/85 rounded-xl p-2.5 border border-slate-800">
                   <div className="text-[10px] text-slate-400">Centrality</div>
-                  <div className="font-mono font-bold text-amber-300">{selected.centrality}%</div>
+                  <div className="font-mono font-bold text-zinc-200">{selected.centrality}%</div>
                 </div>
               </div>
 
@@ -786,7 +786,7 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
                 <button
                   disabled={!pathStartId || pathStartId === selected.id}
                   onClick={() => setPathEndId(selected.id)}
-                  className="py-1.5 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[11px] font-medium text-amber-200 transition disabled:opacity-40"
+                  className="py-1.5 px-2.5 rounded-lg bg-zinc-300/15 hover:bg-zinc-300/25 border border-zinc-300/35 text-[11px] font-medium text-zinc-100 transition disabled:opacity-40"
                 >
                   Find Path Here
                 </button>
@@ -838,7 +838,7 @@ export const KnowledgeGraph: React.FC<{ graph: GraphData | null; onRefresh: () =
             <p className="text-xs text-slate-400 leading-relaxed">
               Click any entity node to inspect PageRank centrality, attributes, and jump across linked evidence. Use{' '}
               <span className="text-cyan-300">Set Path Start</span> →{' '}
-              <span className="text-amber-300">Find Path Here</span> to trace multi-hop attribution chains.
+              <span className="text-zinc-200">Find Path Here</span> to trace multi-hop attribution chains.
             </p>
           )}
         </div>

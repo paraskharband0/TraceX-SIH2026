@@ -179,7 +179,7 @@ export const CorpusManager: React.FC<{
                     {a.severity}
                   </span>
                 </div>
-                <span className="text-[11px] text-amber-300">{a.origin_region}</span>
+                <span className="text-[11px] text-zinc-200">{a.origin_region}</span>
               </div>
               <div className="text-xs text-slate-300">{a.category}</div>
               <div className="text-[11px] text-slate-400 font-mono">
